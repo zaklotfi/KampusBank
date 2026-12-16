@@ -24,7 +24,7 @@ from kampusbank.ihm.vues.theme import appliquer_theme, echelle
 from kampusbank.service import AdminService, AuthService, CompteService, OperationService
 from kampusbank.service.validation import valider_montant
 
-LARGEUR, HAUTEUR = 1080, 700  # pixels, pour un écran à 100 %
+LARGEUR, HAUTEUR = 1200, 780  # pixels, pour un écran à 100 %
 
 
 class Application:

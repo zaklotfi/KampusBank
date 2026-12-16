@@ -26,6 +26,11 @@ def formater_montant(montant: Decimal) -> str:
     return f"{montant:,.2f}".replace(",", " ").replace(".", ",") + " €"
 
 
+def total_soldes(comptes: Sequence[CompteBancaire]) -> Decimal:
+    """Somme des soldes, pour la carte « Solde total » du tableau de bord."""
+    return sum((compte.solde for compte in comptes), Decimal("0.00"))
+
+
 def formater_variation(montant: Decimal) -> str:
     """Comme formater_montant, avec un « + » devant les entrées d'argent."""
     return ("+" if montant > 0 else "") + formater_montant(montant)

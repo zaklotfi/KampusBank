@@ -1,4 +1,7 @@
-"""Espace administrateur (O4) : clients, comptes, statistiques."""
+"""Espace administrateur (O4) : clients, comptes, statistiques.
+
+Même organisation que l'espace client : un menu à gauche, une page à droite.
+"""
 
 from __future__ import annotations
 
@@ -15,39 +18,55 @@ from kampusbank.ihm.presentation import (
     formater_montant,
     formater_variation,
 )
-from kampusbank.ihm.vues.composants import Ecran, Formulaire, Tableau, creer_entete
+from kampusbank.ihm.vues import theme
+from kampusbank.ihm.vues.composants import Ecran, Formulaire, Navigation, Tableau, carte
 from kampusbank.service import Statistiques
+
+# (titre, explication) de chaque carte de la page Statistiques
+CHIFFRES = (
+    ("Clients", "inscrits à la banque"),
+    ("Comptes", "tous types confondus"),
+    ("Somme totale des dépôts", "soldes de tous les comptes"),
+    ("Dépôts effectués", "opérations de dépôt, hors annulations"),
+)
 
 
 class EcranAdmin(Ecran):
-    """Un onglet par grande fonction."""
+    """Espace administrateur : un menu latéral et trois pages."""
 
     def __init__(self, parent: tk.Misc, controleur: ControleurAdmin, nom: str) -> None:
         super().__init__(parent)
         self._controleur = controleur
-        creer_entete(self, "KampusBank – Administration", controleur.se_deconnecter).configure(
-            text=nom
+        navigation = Navigation(
+            self, "Administration", controleur.se_deconnecter, au_changement=self.effacer_message
         )
+        navigation.pack(fill="both", expand=True)
+        navigation.nom.configure(text=nom)
+        self._zone_message = navigation.contenu
         self._client_id: int | None = None
-        onglets = ttk.Notebook(self)
-        onglets.pack(fill="both", expand=True, padx=16, pady=16)
-        onglets.add(self._onglet_clients(onglets), text="Clients")
-        onglets.add(self._onglet_comptes(onglets), text="Comptes")
-        onglets.add(self._onglet_statistiques(onglets), text="Statistiques")
-        onglets.bind("<<NotebookTabChanged>>", lambda _: self.effacer_message())
+        self._page_statistiques(
+            navigation.ajouter_page("Statistiques", "Vue d'ensemble de la banque.")
+        )
+        self._page_clients(
+            navigation.ajouter_page("Clients", "Rechercher, consulter et modifier les clients.")
+        )
+        self._page_comptes(
+            navigation.ajouter_page(
+                "Comptes", "Bloquer, consulter l'historique, annuler, verser les intérêts."
+            )
+        )
 
-    # --- Construction des onglets -------------------------------------------
-    def _onglet_clients(self, parent: tk.Misc) -> ttk.Frame:
-        cadre = ttk.Frame(parent, padding=16)
-        recherche = ttk.Frame(cadre)
-        recherche.pack(fill="x", pady=(0, 12))
+    # --- Construction des pages -----------------------------------------------
+    def _page_clients(self, corps: ttk.Frame) -> None:
+        recherche = carte(corps, padding=14)
+        recherche.pack(fill="x", pady=(0, 14))
         self._criteres: list[tk.StringVar] = []
         for texte in ("Nom", "Email", "N° de compte"):
-            ttk.Label(recherche, text=texte).pack(side="left", padx=(0, 4))
+            ttk.Label(recherche, text=texte, style="Carte.TLabel").pack(side="left", padx=(0, 6))
             variable = tk.StringVar(self)
-            champ = ttk.Entry(recherche, textvariable=variable, width=18)
+            champ = ttk.Entry(recherche, textvariable=variable, width=13)
             champ.bind("<Return>", lambda _: self._rechercher())
-            champ.pack(side="left", padx=(0, 12))
+            champ.pack(side="left", padx=(0, 14))
             self._criteres.append(variable)
         ttk.Button(
             recherche, text="Rechercher", style="Principal.TButton", command=self._rechercher
@@ -56,29 +75,34 @@ class EcranAdmin(Ecran):
             side="left", padx=8
         )
 
-        corps = ttk.Frame(cadre)
-        corps.pack(fill="both", expand=True)
+        bas = ttk.Frame(corps)
+        bas.pack(fill="both", expand=True)
+        bas.columnconfigure(0, weight=5, uniform="clients")
+        bas.columnconfigure(1, weight=6, uniform="clients")
+        bas.rowconfigure(0, weight=1)
         self._clients = Tableau(
-            corps,
+            bas,
             [("Nom", 110), ("Prénom", 110), ("Email", 220)],
             au_choix=self._controleur.voir_client,
             hauteur=14,
         )
-        self._clients.pack(side="left", fill="both", expand=True)
+        self._clients.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
 
-        fiche = ttk.Labelframe(corps, text="Fiche client", padding=12)
-        fiche.pack(side="left", fill="both", expand=True, padx=(16, 0))
-        self._fiche = Formulaire(fiche, self._modifier, largeur=34)
+        fiche = carte(bas, "Fiche client")
+        fiche.grid(row=0, column=1, sticky="nsew")
+        self._naissance = ttk.Label(
+            fiche, text="Choisissez un client dans la liste.", style="CarteDiscret.TLabel"
+        )
+        self._naissance.pack(anchor="w", pady=(0, 8))
+        self._fiche = Formulaire(fiche, self._modifier, largeur=30)
         self._fiche.ajouter("nom", "Nom")
         self._fiche.ajouter("prenom", "Prénom")
         self._fiche.ajouter("email", "Email")
         self._fiche.ajouter("telephone", "Téléphone")
         self._fiche.ajouter("adresse", "Adresse")
         self._fiche.pack(fill="x")
-        self._naissance = ttk.Label(fiche, style="Discret.TLabel")
-        self._naissance.pack(anchor="w", pady=4)
-        boutons = ttk.Frame(fiche)
-        boutons.pack(fill="x", pady=8)
+        boutons = ttk.Frame(fiche, style="Blanc.TFrame")
+        boutons.pack(fill="x", pady=12)
         ttk.Button(
             boutons, text="Enregistrer", style="Principal.TButton", command=self._modifier
         ).pack(side="left")
@@ -88,27 +112,18 @@ class EcranAdmin(Ecran):
             style="Danger.TButton",
             command=lambda: self._controleur.supprimer_client(self._client_id),
         ).pack(side="right")
+        ttk.Label(fiche, text="Ses comptes", style="CarteTitre.TLabel").pack(anchor="w", pady=(4, 8))
         self._comptes_client = Tableau(
             fiche,
-            [("Type", 100), ("IBAN", 260), ("Solde", 100)],
+            [("Type", 110), ("IBAN", 250), ("Solde", 110)],
             colonnes_a_droite=["Solde"],
-            hauteur=4,
+            hauteur=3,
         )
         self._comptes_client.pack(fill="both", expand=True)
-        return cadre
 
-    def _onglet_comptes(self, parent: tk.Misc) -> ttk.Frame:
-        cadre = ttk.Frame(parent, padding=16)
-        self._comptes = Tableau(
-            cadre,
-            [("Client", 160), ("Type", 130), ("IBAN", 290), ("Solde", 120), ("Statut", 80)],
-            au_choix=self._controleur.voir_compte,
-            colonnes_a_droite=["Solde"],
-            hauteur=6,
-        )
-        self._comptes.pack(fill="both", expand=True)
-        boutons = ttk.Frame(cadre)
-        boutons.pack(fill="x", pady=10)
+    def _page_comptes(self, corps: ttk.Frame) -> None:
+        boutons = ttk.Frame(corps)
+        boutons.pack(fill="x", pady=(0, 12))
         ttk.Button(
             boutons,
             text="Bloquer",
@@ -121,43 +136,77 @@ class EcranAdmin(Ecran):
             command=lambda: self._controleur.debloquer_compte(self._comptes.selection()),
         ).pack(side="left", padx=8)
         ttk.Button(
-            boutons, text="Verser les intérêts annuels", command=self._controleur.verser_interets
-        ).pack(side="left")
-        ttk.Button(
             boutons,
             text="Annuler la dernière opération",
             style="Danger.TButton",
             command=lambda: self._controleur.annuler_derniere_operation(self._comptes.selection()),
+        ).pack(side="left")
+        ttk.Button(
+            boutons,
+            text="Verser les intérêts annuels",
+            style="Principal.TButton",
+            command=self._controleur.verser_interets,
         ).pack(side="right")
-        ttk.Label(cadre, text="Historique du compte choisi", style="SousTitre.TLabel").pack(
-            anchor="w", pady=(0, 6)
+        self._comptes = Tableau(
+            corps,
+            [("Client", 150), ("Type", 125), ("IBAN", 345), ("Solde", 110), ("Statut", 75)],
+            au_choix=self._controleur.voir_compte,
+            colonnes_a_droite=["Solde"],
+            hauteur=7,
+        )
+        self._comptes.pack(fill="both", expand=True)
+        ttk.Label(corps, text="Historique du compte choisi", style="SousTitre.TLabel").pack(
+            anchor="w", pady=(18, 8)
         )
         self._historique = Tableau(
-            cadre,
-            [("Date", 130), ("Type", 130), ("Libellé", 320), ("Montant", 120)],
+            corps,
+            [("Date", 140), ("Type", 130), ("Libellé", 330), ("Montant", 120)],
             colonnes_a_droite=["Montant"],
             hauteur=6,
         )
         self._historique.pack(fill="both", expand=True)
-        return cadre
 
-    def _onglet_statistiques(self, parent: tk.Misc) -> ttk.Frame:
-        cadre = ttk.Frame(parent, padding=16)
+    def _page_statistiques(self, corps: ttk.Frame) -> None:
+        cartes = ttk.Frame(corps)
+        cartes.pack(fill="x")
         self._chiffres: list[ttk.Label] = []
-        titres = (
-            "Clients",
-            "Comptes",
-            "Somme totale des dépôts\n(soldes de tous les comptes)",
-            "Dépôts effectués\n(opérations de dépôt)",
-        )
-        for colonne, titre in enumerate(titres):
-            cadre.columnconfigure(colonne, weight=1, uniform="chiffres")
-            bloc = ttk.Labelframe(cadre, text=titre, padding=24)
-            bloc.grid(row=0, column=colonne, sticky="nsew", padx=8)
-            chiffre = ttk.Label(bloc, style="Chiffre.TLabel")
-            chiffre.pack()
+        for colonne in (0, 1):
+            cartes.columnconfigure(colonne, weight=1, uniform="chiffres")
+        for rang, (titre, explication) in enumerate(CHIFFRES):
+            ligne, colonne = divmod(rang, 2)
+            cadre = ttk.Frame(cartes, style="Carte.TFrame")
+            cadre.grid(
+                row=ligne,
+                column=colonne,
+                sticky="nsew",
+                padx=(0, 14) if colonne == 0 else (0, 0),
+                pady=(0, 14),
+            )
+            accent = theme.ACCENTS[rang % len(theme.ACCENTS)]
+            tk.Frame(cadre, background=accent, height=5).pack(fill="x")
+            interieur = ttk.Frame(cadre, style="Blanc.TFrame", padding=(20, 18, 20, 22))
+            interieur.pack(fill="both", expand=True)
+            ttk.Label(interieur, text=titre, style="CarteTitre.TLabel").pack(anchor="w")
+            ttk.Label(interieur, text=explication, style="CarteDiscret.TLabel").pack(anchor="w")
+            chiffre = ttk.Label(interieur, style="CarteChiffre.TLabel", foreground=accent)
+            chiffre.pack(anchor="w", pady=(18, 0))
             self._chiffres.append(chiffre)
-        return cadre
+        note = carte(corps, "À propos des deux sommes", padding=18)
+        note.pack(fill="x", pady=(4, 0))
+        texte = ttk.Label(
+            note,
+            text=(
+                "« Somme totale des dépôts » : l'argent que les clients ont confié à la banque, "
+                "c'est-à-dire la somme des soldes. « Dépôts effectués » : le total des opérations "
+                "de dépôt, sans celles qu'un administrateur a annulées. Le cahier des charges "
+                "permet les deux lectures : nous affichons les deux."
+            ),
+            style="CarteDiscret.TLabel",
+            justify="left",
+        )
+        texte.pack(fill="x")
+        # Le texte revient à la ligne selon la largeur réelle de la carte.
+        texte.bind("<Configure>", lambda e: texte.configure(wraplength=max(e.width - 8, 100)))
 
     # --- Saisies transmises au contrôleur -------------------------------------
     def _rechercher(self) -> None:
@@ -188,7 +237,9 @@ class EcranAdmin(Ecran):
             telephone=client.telephone,
             adresse=client.adresse,
         )
-        self._naissance.configure(text=f"Né(e) le {formater_date(client.date_naissance)}")
+        self._naissance.configure(
+            text=f"{client.nom_complet}  ·  né(e) le {formater_date(client.date_naissance)}"
+        )
         self._comptes_client.remplir(
             (
                 c.id,
@@ -203,7 +254,7 @@ class EcranAdmin(Ecran):
         self._client_id = None
         self._clients.choisir(None)
         self._fiche.vider()
-        self._naissance.configure(text="")
+        self._naissance.configure(text="Choisissez un client dans la liste.")
         self._comptes_client.remplir([])
 
     def afficher_comptes(
@@ -242,7 +293,7 @@ class EcranAdmin(Ecran):
         )
 
     def afficher_statistiques(self, statistiques: Statistiques) -> None:
-        """Affiche les trois chiffres globaux."""
+        """Affiche les quatre chiffres globaux."""
         textes = (
             str(statistiques.nb_clients),
             str(statistiques.nb_comptes),
