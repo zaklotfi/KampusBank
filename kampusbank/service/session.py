@@ -1,12 +1,12 @@
 """Session : l'utilisateur connecté (un seul à la fois) et le contrôle d'accès (RG2).
 
 Partagée par tous les services, qui la reçoivent dans leur constructeur.
-À implémenter : bloc D1.
 """
 
 from __future__ import annotations
 
 from kampusbank.domaine import User
+from kampusbank.domaine.exceptions import AccesRefuseError, NonConnecteError
 
 
 class Session:
@@ -30,8 +30,13 @@ class Session:
 
     def exiger_connexion(self) -> User:
         """RG2 : renvoie l'utilisateur connecté, sinon lève NonConnecteError."""
-        raise NotImplementedError("Bloc D1 : exiger_connexion")
+        if self._utilisateur is None:
+            raise NonConnecteError("Vous devez être connecté pour faire cette action.")
+        return self._utilisateur
 
     def exiger_admin(self) -> User:
         """RG2 : renvoie l'admin connecté, sinon NonConnecteError ou AccesRefuseError."""
-        raise NotImplementedError("Bloc D1 : exiger_admin")
+        utilisateur = self.exiger_connexion()
+        if not utilisateur.admin:
+            raise AccesRefuseError("Action réservée aux administrateurs.")
+        return utilisateur
