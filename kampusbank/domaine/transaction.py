@@ -26,3 +26,18 @@ class Transaction:
     montant: Decimal
     date: datetime
     libelle: str = ""
+
+    @property
+    def compte_concerne_id(self) -> int | None:
+        """Compte dont l'historique affiche cette transaction.
+
+        L'argent sort (RETRAIT, VIREMENT_EMIS) : compte source.
+        L'argent entre (DEPOT, VIREMENT_RECU) : compte destinataire.
+        ANNULATION : le seul des deux qui est renseigné (une annulation
+        par compte touché).
+        """
+        if self.type in (TypeTransaction.RETRAIT, TypeTransaction.VIREMENT_EMIS):
+            return self.compte_source_id
+        if self.type in (TypeTransaction.DEPOT, TypeTransaction.VIREMENT_RECU):
+            return self.compte_destinataire_id
+        return self.compte_destinataire_id or self.compte_source_id

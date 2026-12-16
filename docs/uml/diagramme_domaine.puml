@@ -33,6 +33,7 @@ class User {
 
 abstract class CompteBancaire <<abstract>> {
   + {static} TYPE_CODE : str
+  + {static} LIBELLE : str
   - _id : int
   - _proprietaire_id : int
   - _iban : str
@@ -52,12 +53,15 @@ abstract class CompteBancaire <<abstract>> {
 
 class CompteCourant {
   + {static} TYPE_CODE = "COURANT"
+  + {static} LIBELLE = "Compte courant"
 }
 class LivretA {
   + {static} TYPE_CODE = "LIVRET_A"
+  + {static} LIBELLE = "Livret A"
 }
 class PEL {
   + {static} TYPE_CODE = "PEL"
+  + {static} LIBELLE = "PEL"
 }
 
 class Transaction <<dataclass(frozen=True)>> {
@@ -68,6 +72,8 @@ class Transaction <<dataclass(frozen=True)>> {
   + montant : Decimal
   + date : datetime
   + libelle : str = ""
+  --
+  + compte_concerne_id : int | None {readOnly}
 }
 
 enum StatutCompte <<enumeration>> {

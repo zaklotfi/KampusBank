@@ -42,6 +42,7 @@ package "kampusbank.domaine" as domaine #F7FAFD {
 
   abstract class CompteBancaire <<abstract>> {
     + {static} TYPE_CODE : str
+  + {static} LIBELLE : str
     - _id : int
     - _proprietaire_id : int
     - _iban : str
@@ -64,14 +65,20 @@ package "kampusbank.domaine" as domaine #F7FAFD {
 
   class CompteCourant {
     + {static} TYPE_CODE = "COURANT"
+  + {static} LIBELLE = "Compte courant"
+    + {static} LIBELLE = "Compte courant"
     + libelle_type : str
   }
   class LivretA {
     + {static} TYPE_CODE = "LIVRET_A"
+  + {static} LIBELLE = "Livret A"
+    + {static} LIBELLE = "Livret A"
     + libelle_type : str
   }
   class PEL {
     + {static} TYPE_CODE = "PEL"
+  + {static} LIBELLE = "PEL"
+    + {static} LIBELLE = "PEL"
     + libelle_type : str
   }
 
