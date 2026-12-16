@@ -8,6 +8,10 @@ fichier_donnees = "data/kampusbank.json"
 max_echecs_connexion = 5           # RG3
 duree_blocage_minutes = 15         # RG3
 
+[interets]                         # taux annuels en %, par type de compte (absent = 0 %)
+LIVRET_A = 2.4
+PEL = 1.75
+
 [admin_initial]
 nom = "Admin"
 prenom = "KampusBank"

@@ -67,6 +67,7 @@ Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1
 ## Répartition
 
 Le détail des tâches de chacun, les bonus et la matrice RG → test sont dans [docs/TACHES.md](docs/TACHES.md).
+Le déroulé de la démonstration pour l'oral est dans [docs/SCENARIO_DEMO.md](docs/SCENARIO_DEMO.md).
 
 | Membre | Blocs | Contenu |
 |---|---|---|

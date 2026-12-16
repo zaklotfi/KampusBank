@@ -18,3 +18,4 @@ class TypeTransaction(Enum):
     VIREMENT_EMIS = "VIREMENT_EMIS"
     VIREMENT_RECU = "VIREMENT_RECU"
     ANNULATION = "ANNULATION"
+    INTERETS = "INTERETS"  # intérêts annuels versés sur un compte d'épargne

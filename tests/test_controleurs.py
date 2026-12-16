@@ -502,7 +502,7 @@ def test_ouverture_de_l_espace_admin(espace_admin: ControleurAdmin, vue: FausseV
     assert [c.id for c in vue.clients] == [ALICE, BOB]
     assert len(vue.comptes) == 3
     assert vue.proprietaires[BOB] == "Bob Martin"
-    assert vue.statistiques == Statistiques(2, 3, Decimal("1350.00"))
+    assert vue.statistiques == Statistiques(2, 3, Decimal("1350.00"), Decimal("1550.00"))
 
 
 @pytest.mark.parametrize(

@@ -121,6 +121,9 @@ class EcranAdmin(Ecran):
             command=lambda: self._controleur.debloquer_compte(self._comptes.selection()),
         ).pack(side="left", padx=8)
         ttk.Button(
+            boutons, text="Verser les intérêts annuels", command=self._controleur.verser_interets
+        ).pack(side="left")
+        ttk.Button(
             boutons,
             text="Annuler la dernière opération",
             style="Danger.TButton",
@@ -141,7 +144,13 @@ class EcranAdmin(Ecran):
     def _onglet_statistiques(self, parent: tk.Misc) -> ttk.Frame:
         cadre = ttk.Frame(parent, padding=16)
         self._chiffres: list[ttk.Label] = []
-        for colonne, titre in enumerate(("Clients", "Comptes", "Somme totale des dépôts")):
+        titres = (
+            "Clients",
+            "Comptes",
+            "Somme totale des dépôts\n(soldes de tous les comptes)",
+            "Dépôts effectués\n(opérations de dépôt)",
+        )
+        for colonne, titre in enumerate(titres):
             cadre.columnconfigure(colonne, weight=1, uniform="chiffres")
             bloc = ttk.Labelframe(cadre, text=titre, padding=24)
             bloc.grid(row=0, column=colonne, sticky="nsew", padx=8)
@@ -238,6 +247,7 @@ class EcranAdmin(Ecran):
             str(statistiques.nb_clients),
             str(statistiques.nb_comptes),
             formater_montant(statistiques.total_depots),
+            formater_montant(statistiques.montant_depose),
         )
         for etiquette, texte in zip(self._chiffres, textes, strict=True):
             etiquette.configure(text=texte)

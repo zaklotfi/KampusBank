@@ -14,7 +14,7 @@ import random
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, ClassVar
 
 from kampusbank.domaine.enums import StatutCompte
@@ -127,6 +127,17 @@ class CompteBancaire(ABC):
             )
         self._solde -= montant
 
+    def calculer_interets(self, taux_annuel: Decimal) -> Decimal:
+        """Intérêts d'une année au taux donné (0.03 pour 3 %), arrondis au centime.
+
+        Par défaut le solde est rémunéré ; une sous-classe peut redéfinir ce calcul
+        (le compte courant ne rapporte rien). Le service n'a donc jamais à tester
+        le type du compte (EC2).
+        """
+        if taux_annuel < 0:
+            raise MontantInvalideError("Le taux d'intérêt ne peut pas être négatif.")
+        return (self._solde * taux_annuel).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
     def bloquer(self) -> None:
         """Passe le compte au statut BLOQUE."""
         self._statut = StatutCompte.BLOQUE
@@ -149,6 +160,10 @@ class CompteCourant(CompteBancaire):
     def libelle_type(self) -> str:
         """Nom affiché."""
         return self.LIBELLE
+
+    def calculer_interets(self, taux_annuel: Decimal) -> Decimal:
+        """Un compte courant n'est pas rémunéré, quel que soit le taux."""
+        return Decimal("0.00")
 
 
 class LivretA(CompteBancaire):

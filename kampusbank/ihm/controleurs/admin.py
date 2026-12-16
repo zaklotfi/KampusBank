@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from decimal import Decimal
 from typing import Protocol
 
 from kampusbank.domaine import CompteBancaire, User
@@ -132,6 +133,22 @@ class ControleurAdmin(Controleur[VueAdmin]):
             self._montrer_historique(choisi)
             self._vue.afficher_succes(
                 f"Opération de {formater_montant(annulation.montant)} annulée."
+            )
+
+    def verser_interets(self) -> None:
+        """Verse les intérêts annuels sur les comptes d'épargne, après confirmation."""
+        with self._erreurs_affichees():
+            question = (
+                "Verser les intérêts de l'année sur tous les comptes ?\n"
+                "Cela ne peut être fait qu'une fois par an."
+            )
+            if not self._vue.confirmer("Intérêts annuels", question):
+                return
+            versements = self._admin.verser_interets()
+            self._actualiser()
+            total = sum((v.montant for v in versements), Decimal("0.00"))
+            self._vue.afficher_succes(
+                f"{len(versements)} compte(s) rémunéré(s), {formater_montant(total)} versés."
             )
 
     # --- Session --------------------------------------------------------------

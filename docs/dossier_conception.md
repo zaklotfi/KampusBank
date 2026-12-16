@@ -84,6 +84,16 @@ class LivretJeune(CompteBancaire):
 déroulante « Nouveau compte » affiche ce que ce service renvoie. Le nouveau type apparaît
 donc sans modifier ni les services ni l'interface.
 
+**Polymorphisme : les intérêts annuels.** `CompteBancaire.calculer_interets(taux)` rémunère
+le solde, arrondi au centime. `CompteCourant` redéfinit la méthode et renvoie toujours 0. Le
+service `AdminService.verser_interets()` appelle la méthode sur chaque compte sans savoir de
+quel type il s'agit : il prend le taux du type dans la configuration (EC7) et laisse le
+compte faire le calcul. Un `LivretJeune` serait rémunéré sans rien changer au service ; un
+compte avec un calcul différent (plafond, paliers) n'aurait qu'à redéfinir la méthode. Les
+intérêts créent une transaction `INTERETS`, sont refusés sur un compte bloqué (RG7) et ne
+peuvent être versés qu'une fois par an (`InteretsDejaVersesError`). Tests dans
+`tests/test_interets.py`.
+
 **Preuve.** `test_registre_des_types_de_compte` et `test_compte_bancaire_est_abstrait`
 (`tests/test_contrats.py`), `test_types_disponibles` (`tests/test_comptes.py`). À noter : le premier compare le registre à la liste exacte des
 trois types. Si `LivretJeune` est ajouté pour de bon, il faut aussi l'ajouter à ce test.
@@ -198,6 +208,7 @@ partie MySQL est ignorée, sauf si la variable `KAMPUSBANK_MYSQL_TEST=1` est dé
 |---|---|
 | `[persistance]` | type de stockage, fichier de données |
 | `[securite]` | nombre d'échecs et durée du blocage (RG3) |
+| `[interets]` | taux annuels en %, par type de compte (facultatif, absent = 0 %) |
 | `[admin_initial]` | administrateur créé au premier lancement |
 | `[mysql]` | connexion MySQL, si elle est utilisée |
 
@@ -311,8 +322,11 @@ apparaître l'annulation dans l'historique des deux clients (test
 mot de passe, afin de ne pas révéler qui est inscrit.
 
 **« Somme totale des dépôts ».** Cette statistique du cahier des charges peut se lire de deux
-façons : la somme des opérations de dépôt, ou l'argent déposé à la banque, c'est-à-dire la
-somme des soldes. Le code actuel retient la somme des soldes. **[à valider par le groupe]**
+façons : l'argent que les clients ont confié à la banque (au sens bancaire, les « dépôts »
+sont la somme des soldes), ou le total des opérations de dépôt. Nous affichons les deux :
+« Somme totale des dépôts » pour les soldes, et « Dépôts effectués » pour les opérations
+`DEPOT`, sans les dépôts annulés par un administrateur (RG13). Tests :
+`test_statistiques_depots_effectues` et `test_statistiques_sans_les_depots_annules`.
 
 ## Annexes
 

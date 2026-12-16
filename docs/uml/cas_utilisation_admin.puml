@@ -37,12 +37,14 @@ rectangle "KampusBank – espace administrateur" {
   usecase "Annuler la dernière\nopération (RG13)" as Annuler
 
   usecase "Consulter les statistiques\n(clients, comptes, dépôts)" as Stats
+  usecase "Verser les intérêts\nannuels" as Interets
 }
 
 Admin --> Connecter
 Admin --> GererClients
 Admin --> GererComptes
 Admin --> Stats
+Admin --> Interets
 Admin --> Deconnecter
 
 GererClients ..> ListerClients : <<include>>
