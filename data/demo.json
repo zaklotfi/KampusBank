@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "users": [
+    {
+      "id": 1,
+      "nom": "Admin",
+      "prenom": "KampusBank",
+      "email": "admin@kampusbank.fr",
+      "telephone": "0100000000",
+      "adresse": "1 rue de la Banque, 75000 Paris",
+      "date_naissance": "1990-01-01",
+      "mot_de_passe_hash": "$2b$12$u2.H6/sXGc38G8iBa3vjbO5SIcdkH55oXH0eZSrm3LPHfaAutRksq",
+      "admin": true,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    },
+    {
+      "id": 2,
+      "nom": "Benali",
+      "prenom": "Yasmine",
+      "email": "yasmine.benali@exemple.fr",
+      "telephone": "0611223344",
+      "adresse": "12 rue Victor Hugo, 69003 Lyon",
+      "date_naissance": "2003-04-12",
+      "mot_de_passe_hash": "$2b$12$wQ8XK5BXhMGI5FY8IWFnlu.NQSAHipn8wWpCwOT4YtoL93x/Ep8l.",
+      "admin": false,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    },
+    {
+      "id": 3,
+      "nom": "Martin",
+      "prenom": "Lucas",
+      "email": "lucas.martin@exemple.fr",
+      "telephone": "0622334455",
+      "adresse": "5 avenue Jean Jaurès, 31000 Toulouse",
+      "date_naissance": "2002-09-30",
+      "mot_de_passe_hash": "$2b$12$wQ8XK5BXhMGI5FY8IWFnlu.NQSAHipn8wWpCwOT4YtoL93x/Ep8l.",
+      "admin": false,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    },
+    {
+      "id": 4,
+      "nom": "Nguyen",
+      "prenom": "Linh",
+      "email": "linh.nguyen@exemple.fr",
+      "telephone": "0633445566",
+      "adresse": "8 place Bellecour, 69002 Lyon",
+      "date_naissance": "2004-01-08",
+      "mot_de_passe_hash": "$2b$12$wQ8XK5BXhMGI5FY8IWFnlu.NQSAHipn8wWpCwOT4YtoL93x/Ep8l.",
+      "admin": false,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    },
+    {
+      "id": 5,
+      "nom": "Diallo",
+      "prenom": "Moussa",
+      "email": "moussa.diallo@exemple.fr",
+      "telephone": "0644556677",
+      "adresse": "27 rue de la Paix, 44000 Nantes",
+      "date_naissance": "2001-06-21",
+      "mot_de_passe_hash": "$2b$12$wQ8XK5BXhMGI5FY8IWFnlu.NQSAHipn8wWpCwOT4YtoL93x/Ep8l.",
+      "admin": false,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    },
+    {
+      "id": 6,
+      "nom": "Lefebvre",
+      "prenom": "Camille",
+      "email": "camille.lefebvre@exemple.fr",
+      "telephone": "0655667788",
+      "adresse": "3 boulevard Gambetta, 59000 Lille",
+      "date_naissance": "2003-11-02",
+      "mot_de_passe_hash": "$2b$12$wQ8XK5BXhMGI5FY8IWFnlu.NQSAHipn8wWpCwOT4YtoL93x/Ep8l.",
+      "admin": false,
+      "echecs_connexion": 0,
+      "bloque_jusqu_a": null
+    }
+  ],
+  "comptes": [
+    {
+      "id": 1,
+      "type": "COURANT",
+      "proprietaire_id": 2,
+      "iban": "FR76-KPBK-0000-0000-0000-7001-337",
+      "date_creation": "2026-10-04T09:00:00",
+      "solde": "462.26",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 2,
+      "type": "LIVRET_A",
+      "proprietaire_id": 2,
+      "iban": "FR76-KPBK-0000-0000-0000-7002-674",
+      "date_creation": "2026-10-05T09:00:00",
+      "solde": "1491.71",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 3,
+      "type": "COURANT",
+      "proprietaire_id": 3,
+      "iban": "FR76-KPBK-0000-0000-0000-7004-011",
+      "date_creation": "2026-10-06T09:00:00",
+      "solde": "402.04",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 4,
+      "type": "PEL",
+      "proprietaire_id": 3,
+      "iban": "FR76-KPBK-0000-0000-0000-7005-348",
+      "date_creation": "2026-10-07T09:00:00",
+      "solde": "2019.88",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 5,
+      "type": "COURANT",
+      "proprietaire_id": 4,
+      "iban": "FR76-KPBK-0000-0000-0000-7006-685",
+      "date_creation": "2026-10-08T09:00:00",
+      "solde": "1034.02",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 6,
+      "type": "LIVRET_A",
+      "proprietaire_id": 4,
+      "iban": "FR76-KPBK-0000-0000-0000-7008-022",
+      "date_creation": "2026-10-09T09:00:00",
+      "solde": "1003.14",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 7,
+      "type": "COURANT",
+      "proprietaire_id": 5,
+      "iban": "FR76-KPBK-0000-0000-0000-7009-359",
+      "date_creation": "2026-10-10T09:00:00",
+      "solde": "409.23",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 8,
+      "type": "COURANT",
+      "proprietaire_id": 6,
+      "iban": "FR76-KPBK-0000-0000-0000-7010-696",
+      "date_creation": "2026-10-11T09:00:00",
+      "solde": "956.45",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 9,
+      "type": "LIVRET_A",
+      "proprietaire_id": 6,
+      "iban": "FR76-KPBK-0000-0000-0000-7012-033",
+      "date_creation": "2026-10-12T09:00:00",
+      "solde": "2326.28",
+      "statut": "ACTIF"
+    },
+    {
+      "id": 10,
+      "type": "PEL",
+      "proprietaire_id": 6,
+      "iban": "FR76-KPBK-0000-0000-0000-7013-370",
+      "date_creation": "2026-10-13T09:00:00",
+      "solde": "259.78",
+      "statut": "BLOQUE"
+    }
+  ],
+  "transactions": [
+    {
+      "id": 1,
+      "compte_source_id": null,
+      "compte_destinataire_id": 1,
+      "type": "DEPOT",
+      "montant": "462.26",
+      "date": "2026-11-02T09:00:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 2,
+      "compte_source_id": null,
+      "compte_destinataire_id": 2,
+      "type": "DEPOT",
+      "montant": "1491.71",
+      "date": "2026-11-03T00:32:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 3,
+      "compte_source_id": null,
+      "compte_destinataire_id": 3,
+      "type": "DEPOT",
+      "montant": "419.05",
+      "date": "2026-11-04T02:27:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 4,
+      "compte_source_id": null,
+      "compte_destinataire_id": 4,
+      "type": "DEPOT",
+      "montant": "1252.61",
+      "date": "2026-11-04T15:24:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 5,
+      "compte_source_id": null,
+      "compte_destinataire_id": 5,
+      "type": "DEPOT",
+      "montant": "1436.87",
+      "date": "2026-11-05T22:00:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 6,
+      "compte_source_id": null,
+      "compte_destinataire_id": 6,
+      "type": "DEPOT",
+      "montant": "1306.3",
+      "date": "2026-11-07T03:49:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 7,
+      "compte_source_id": null,
+      "compte_destinataire_id": 7,
+      "type": "DEPOT",
+      "montant": "361.61",
+      "date": "2026-11-07T15:49:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 8,
+      "compte_source_id": null,
+      "compte_destinataire_id": 8,
+      "type": "DEPOT",
+      "montant": "407.03",
+      "date": "2026-11-08T00:07:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 9,
+      "compte_source_id": null,
+      "compte_destinataire_id": 9,
+      "type": "DEPOT",
+      "montant": "1435.25",
+      "date": "2026-11-08T19:07:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 10,
+      "compte_source_id": null,
+      "compte_destinataire_id": 10,
+      "type": "DEPOT",
+      "montant": "701.09",
+      "date": "2026-11-09T21:27:00",
+      "libelle": "Dépôt d'ouverture"
+    },
+    {
+      "id": 11,
+      "compte_source_id": 10,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "203.5",
+      "date": "2026-11-10T14:43:00",
+      "libelle": "Retrait DAB"
+    },
+    {
+      "id": 12,
+      "compte_source_id": 6,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "303.16",
+      "date": "2026-11-11T18:06:00",
+      "libelle": "Livres"
+    },
+    {
+      "id": 13,
+      "compte_source_id": 10,
+      "compte_destinataire_id": 9,
+      "type": "VIREMENT_EMIS",
+      "montant": "86.66",
+      "date": "2026-11-12T01:31:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 14,
+      "compte_source_id": 10,
+      "compte_destinataire_id": 9,
+      "type": "VIREMENT_RECU",
+      "montant": "86.66",
+      "date": "2026-11-12T01:31:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 15,
+      "compte_source_id": null,
+      "compte_destinataire_id": 9,
+      "type": "DEPOT",
+      "montant": "545.95",
+      "date": "2026-11-12T09:58:00",
+      "libelle": "Virement des parents"
+    },
+    {
+      "id": 16,
+      "compte_source_id": 9,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "170.5",
+      "date": "2026-11-13T03:56:00",
+      "libelle": "Livres"
+    },
+    {
+      "id": 17,
+      "compte_source_id": null,
+      "compte_destinataire_id": 8,
+      "type": "DEPOT",
+      "montant": "356.16",
+      "date": "2026-11-14T03:55:00",
+      "libelle": "Salaire job étudiant"
+    },
+    {
+      "id": 18,
+      "compte_source_id": 3,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "17.01",
+      "date": "2026-11-15T03:09:00",
+      "libelle": "Retrait DAB"
+    },
+    {
+      "id": 19,
+      "compte_source_id": 7,
+      "compte_destinataire_id": 8,
+      "type": "VIREMENT_EMIS",
+      "montant": "28.33",
+      "date": "2026-11-16T06:48:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 20,
+      "compte_source_id": 7,
+      "compte_destinataire_id": 8,
+      "type": "VIREMENT_RECU",
+      "montant": "28.33",
+      "date": "2026-11-16T06:48:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 21,
+      "compte_source_id": null,
+      "compte_destinataire_id": 4,
+      "type": "DEPOT",
+      "montant": "576.81",
+      "date": "2026-11-17T03:44:00",
+      "libelle": "Salaire job étudiant"
+    },
+    {
+      "id": 22,
+      "compte_source_id": 8,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "308.62",
+      "date": "2026-11-18T05:28:00",
+      "libelle": "Sortie cinéma"
+    },
+    {
+      "id": 23,
+      "compte_source_id": 5,
+      "compte_destinataire_id": 9,
+      "type": "VIREMENT_EMIS",
+      "montant": "428.92",
+      "date": "2026-11-19T03:53:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 24,
+      "compte_source_id": 5,
+      "compte_destinataire_id": 9,
+      "type": "VIREMENT_RECU",
+      "montant": "428.92",
+      "date": "2026-11-19T03:53:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 25,
+      "compte_source_id": 8,
+      "compte_destinataire_id": 7,
+      "type": "VIREMENT_EMIS",
+      "montant": "75.95",
+      "date": "2026-11-20T01:37:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 26,
+      "compte_source_id": 8,
+      "compte_destinataire_id": 7,
+      "type": "VIREMENT_RECU",
+      "montant": "75.95",
+      "date": "2026-11-20T01:37:00",
+      "libelle": "Virement"
+    },
+    {
+      "id": 27,
+      "compte_source_id": null,
+      "compte_destinataire_id": 5,
+      "type": "DEPOT",
+      "montant": "26.07",
+      "date": "2026-11-20T12:55:00",
+      "libelle": "Salaire job étudiant"
+    },
+    {
+      "id": 28,
+      "compte_source_id": 10,
+      "compte_destinataire_id": null,
+      "type": "RETRAIT",
+      "montant": "151.15",
+      "date": "2026-11-20T22:36:00",
+      "libelle": "Livres"
+    },
+    {
+      "id": 29,
+      "compte_source_id": null,
+      "compte_destinataire_id": 4,
+      "type": "DEPOT",
+      "montant": "190.46",
+      "date": "2026-11-21T15:34:00",
+      "libelle": "Virement des parents"
+    },
+    {
+      "id": 30,
+      "compte_source_id": null,
+      "compte_destinataire_id": 8,
+      "type": "DEPOT",
+      "montant": "549.5",
+      "date": "2026-11-22T11:06:00",
+      "libelle": "Virement des parents"
+    }
+  ]
+}

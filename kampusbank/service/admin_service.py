@@ -1,6 +1,6 @@
-"""Espace administrateur (RG2, RG13, statistiques). À implémenter : bloc D1.
+"""Espace administrateur (RG2, RG13, statistiques).
 
-Toutes les méthodes commencent par session.exiger_admin() (RG2).
+Toutes les méthodes publiques commencent par session.exiger_admin() (RG2).
 """
 
 from __future__ import annotations
@@ -9,10 +9,17 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from kampusbank.domaine import CompteBancaire, Transaction, User
+from kampusbank.domaine import CompteBancaire, Transaction, TypeTransaction, User
+from kampusbank.domaine.exceptions import (
+    AucuneOperationAAnnulerError,
+    CompteIntrouvableError,
+    EmailDejaUtiliseError,
+    UtilisateurIntrouvableError,
+)
 from kampusbank.persistance import Depot
 from kampusbank.service.horloge import Horloge
 from kampusbank.service.session import Session
+from kampusbank.service.validation import valider_email, valider_obligatoire, valider_telephone
 
 
 @dataclass(frozen=True)
@@ -21,7 +28,7 @@ class Statistiques:
 
     nb_clients: int
     nb_comptes: int
-    total_depots: Decimal  # à trancher en groupe : somme des DEPOT ou somme des soldes
+    total_depots: Decimal  # somme des soldes de tous les comptes (argent détenu par la banque)
 
 
 class AdminService:
@@ -34,12 +41,16 @@ class AdminService:
 
     # --- Clients ------------------------------------------------------------
     def lister_clients(self) -> list[User]:
-        """Tous les clients (sans les administrateurs)."""
-        raise NotImplementedError("Bloc D1 : lister_clients")
+        """Tous les clients (sans les administrateurs), triés par nom puis prénom."""
+        self._session.exiger_admin()
+        clients = [u for u in self._depot.lister_users() if not u.admin]
+        return sorted(clients, key=lambda u: (u.nom.lower(), u.prenom.lower(), u.id))
 
     def detail_client(self, user_id: int) -> tuple[User, list[CompteBancaire]]:
         """Le client et ses comptes. UtilisateurIntrouvableError s'il n'existe pas."""
-        raise NotImplementedError("Bloc D1 : detail_client")
+        self._session.exiger_admin()
+        client = self._client(user_id)
+        return client, self._depot.lister_comptes_de(client.id)
 
     def modifier_client(
         self,
@@ -50,12 +61,48 @@ class AdminService:
         telephone: str | None = None,
         adresse: str | None = None,
     ) -> User:
-        """Modifie un client, avec la même validation que le profil (EC5)."""
-        raise NotImplementedError("Bloc D1 : modifier_client")
+        """Modifie un client, avec la même validation que le profil (EC5).
+
+        Tout est validé avant la moindre modification.
+        """
+        self._session.exiger_admin()
+        client = self._client(user_id)
+
+        nouveau_nom = valider_obligatoire(nom, "nom") if nom is not None else client.nom
+        nouveau_prenom = (
+            valider_obligatoire(prenom, "prénom") if prenom is not None else client.prenom
+        )
+        nouvelle_adresse = (
+            valider_obligatoire(adresse, "adresse") if adresse is not None else client.adresse
+        )
+        nouveau_telephone = (
+            valider_telephone(telephone) if telephone is not None else client.telephone
+        )
+        nouvel_email = client.email
+        if email is not None:
+            nouvel_email = valider_email(email)
+            existant = self._depot.trouver_user_par_email(nouvel_email)
+            if existant is not None and existant.id != client.id:
+                raise EmailDejaUtiliseError(f"L'email {nouvel_email} est déjà utilisé.")
+
+        client.nom = nouveau_nom
+        client.prenom = nouveau_prenom
+        client.adresse = nouvelle_adresse
+        client.telephone = nouveau_telephone
+        client.email = nouvel_email
+        self._depot.sauver_user(client)
+        return client
 
     def supprimer_client(self, user_id: int) -> None:
-        """Supprime le client et ses comptes. La confirmation est demandée par l'IHM."""
-        raise NotImplementedError("Bloc D1 : supprimer_client")
+        """Supprime le client et ses comptes. La confirmation est demandée par l'IHM.
+
+        L'historique des transactions est conservé (traçabilité).
+        """
+        self._session.exiger_admin()
+        client = self._client(user_id)
+        for compte in self._depot.lister_comptes_de(client.id):
+            self._depot.supprimer_compte(compte.id)
+        self._depot.supprimer_user(client.id)
 
     def rechercher_clients(
         self,
@@ -63,38 +110,133 @@ class AdminService:
         email: str | None = None,
         numero_compte: str | None = None,
     ) -> list[User]:
-        """Recherche combinable : tous les critères donnés doivent correspondre (ET)."""
-        raise NotImplementedError("Bloc D1 : rechercher_clients")
+        """Recherche combinable : tous les critères donnés doivent correspondre (ET).
+
+        Recherche partielle et sans casse. nom cherche dans le nom et le prénom ;
+        numero_compte cherche dans les IBAN, sans tenir compte des tirets ni espaces.
+        Un critère vide ou None est ignoré.
+        """
+        clients = self.lister_clients()  # fait déjà exiger_admin
+        if nom and nom.strip():
+            cible = nom.strip().lower()
+            clients = [
+                c for c in clients
+                if cible in c.nom.lower() or cible in c.prenom.lower()
+                or cible in c.nom_complet.lower()
+            ]
+        if email and email.strip():
+            cible = email.strip().lower()
+            clients = [c for c in clients if cible in c.email.lower()]
+        if numero_compte and _compacter(numero_compte):
+            cible = _compacter(numero_compte)
+            proprietaires = {
+                c.proprietaire_id for c in self._depot.lister_comptes() if cible in _compacter(c.iban)
+            }
+            clients = [c for c in clients if c.id in proprietaires]
+        return clients
 
     # --- Comptes ------------------------------------------------------------
     def lister_comptes(self) -> list[CompteBancaire]:
         """Tous les comptes bancaires."""
-        raise NotImplementedError("Bloc D1 : lister_comptes")
+        self._session.exiger_admin()
+        return self._depot.lister_comptes()
 
     def comptes_du_client(self, user_id: int) -> list[CompteBancaire]:
         """Comptes d'un client donné."""
-        raise NotImplementedError("Bloc D1 : comptes_du_client")
+        self._session.exiger_admin()
+        return self._depot.lister_comptes_de(self._client(user_id).id)
 
     def bloquer_compte(self, compte_id: int) -> None:
         """Bloque un compte (RG7)."""
-        raise NotImplementedError("Bloc D1 : bloquer_compte")
+        self._session.exiger_admin()
+        compte = self._compte(compte_id)
+        compte.bloquer()
+        self._depot.sauver_compte(compte)
 
     def debloquer_compte(self, compte_id: int) -> None:
         """Débloque un compte."""
-        raise NotImplementedError("Bloc D1 : debloquer_compte")
+        self._session.exiger_admin()
+        compte = self._compte(compte_id)
+        compte.debloquer()
+        self._depot.sauver_compte(compte)
 
     def historique_compte(self, compte_id: int) -> list[Transaction]:
-        """Historique complet d'un compte."""
-        raise NotImplementedError("Bloc D1 : historique_compte")
+        """Historique complet d'un compte, du plus ancien au plus récent."""
+        self._session.exiger_admin()
+        return self._depot.lister_transactions_de(self._compte(compte_id).id)
 
     def annuler_derniere_operation(self, compte_id: int) -> Transaction:
         """RG13 : restaure les soldes et enregistre une transaction ANNULATION.
 
+        On annule la dernière opération du compte (dépôt, retrait ou virement).
+        Une annulation ne s'annule pas : si la dernière opération est déjà une
+        ANNULATION, il n'y a plus rien à annuler. La transaction ANNULATION va
+        dans le sens du remboursement : source = compte débité, destinataire =
+        compte crédité. Les règles du domaine s'appliquent (compte bloqué,
+        solde jamais négatif) : en cas d'erreur, rien n'est enregistré.
+
         Lève AucuneOperationAAnnulerError s'il n'y a rien à annuler.
         """
-        raise NotImplementedError("Bloc D1 : annuler_derniere_operation")
+        self._session.exiger_admin()
+        compte = self._compte(compte_id)
+        historique = self._depot.lister_transactions_de(compte.id)
+        if not historique or historique[-1].type is TypeTransaction.ANNULATION:
+            raise AucuneOperationAAnnulerError(
+                f"Le compte {compte.iban} n'a aucune opération à annuler."
+            )
+        derniere = historique[-1]
+
+        # Pour annuler, l'argent repart dans l'autre sens.
+        a_debiter = self._compte_optionnel(derniere.compte_destinataire_id)
+        a_crediter = self._compte_optionnel(derniere.compte_source_id)
+        if a_debiter is not None:
+            a_debiter.debiter(derniere.montant)
+        if a_crediter is not None:
+            a_crediter.crediter(derniere.montant)
+
+        annulation = Transaction(
+            id=self._depot.prochain_id_transaction(),
+            compte_source_id=a_debiter.id if a_debiter else None,
+            compte_destinataire_id=a_crediter.id if a_crediter else None,
+            type=TypeTransaction.ANNULATION,
+            montant=derniere.montant,
+            date=self._horloge(),
+            libelle=f"Annulation de l'opération n°{derniere.id} ({derniere.type.value})",
+        )
+        modifies = [c for c in (a_debiter, a_crediter) if c is not None]
+        self._depot.enregistrer_operation(modifies, [annulation])
+        return annulation
 
     # --- Statistiques -------------------------------------------------------
     def statistiques(self) -> Statistiques:
-        """Nombre de clients, de comptes et somme totale des dépôts."""
-        raise NotImplementedError("Bloc D1 : statistiques")
+        """Nombre de clients, de comptes et somme totale des dépôts (soldes)."""
+        self._session.exiger_admin()
+        comptes = self._depot.lister_comptes()
+        return Statistiques(
+            nb_clients=sum(1 for u in self._depot.lister_users() if not u.admin),
+            nb_comptes=len(comptes),
+            total_depots=sum((c.solde for c in comptes), Decimal("0.00")),
+        )
+
+    # --- Interne --------------------------------------------------------------
+    def _client(self, user_id: int) -> User:
+        """Le client, ou UtilisateurIntrouvableError (un admin n'est pas un client)."""
+        user = self._depot.trouver_user(user_id)
+        if user is None or user.admin:
+            raise UtilisateurIntrouvableError(f"Aucun client avec l'identifiant {user_id}.")
+        return user
+
+    def _compte(self, compte_id: int) -> CompteBancaire:
+        compte = self._depot.trouver_compte(compte_id)
+        if compte is None:
+            raise CompteIntrouvableError(f"Aucun compte avec l'identifiant {compte_id}.")
+        return compte
+
+    def _compte_optionnel(self, compte_id: int | None) -> CompteBancaire | None:
+        """Le compte s'il existe encore (il a pu être supprimé depuis l'opération)."""
+        return self._depot.trouver_compte(compte_id) if compte_id is not None else None
+
+
+def _compacter(texte: str) -> str:
+    """IBAN en majuscules, sans tirets ni espaces, pour comparer les saisies."""
+    return "".join(c for c in texte.upper() if c.isalnum())
