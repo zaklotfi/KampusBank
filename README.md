@@ -50,6 +50,14 @@ python -m outils.demo_ihm
 
 Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1234`.
 
+## Aperçu
+
+| Connexion | Tableau de bord client |
+|---|---|
+| ![Connexion](docs/captures/1_connexion.png) | ![Tableau de bord](docs/captures/3_client_tableau.png) |
+| **Opérations** | **Statistiques (admin)** |
+| ![Opérations](docs/captures/4_client_operations.png) | ![Statistiques](docs/captures/7_admin_stats.png) |
+
 ## Organisation du code
 
 | Dossier | Rôle | Bloc |

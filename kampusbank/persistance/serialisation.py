@@ -23,6 +23,7 @@ Dict = dict[str, Any]
 
 
 def user_vers_dict(user: User) -> Dict:
+    """Transforme un utilisateur en dictionnaire prêt à écrire en JSON."""
     return {
         "id": user.id,
         "nom": user.nom,
@@ -39,6 +40,7 @@ def user_vers_dict(user: User) -> Dict:
 
 
 def dict_vers_user(d: Dict) -> User:
+    """Recrée un utilisateur (Client ou Admin) à partir de son dictionnaire JSON."""
     bloque = d.get("bloque_jusqu_a")
     return User(
         id=int(d["id"]),
@@ -56,6 +58,7 @@ def dict_vers_user(d: Dict) -> User:
 
 
 def compte_vers_dict(compte: CompteBancaire) -> Dict:
+    """Transforme un compte en dictionnaire prêt à écrire en JSON."""
     return {
         "id": compte.id,
         "type": compte.type,
@@ -68,6 +71,7 @@ def compte_vers_dict(compte: CompteBancaire) -> Dict:
 
 
 def dict_vers_compte(d: Dict) -> CompteBancaire:
+    """Recrée le bon type de compte à partir de son dictionnaire JSON."""
     return creer_compte(
         d["type"],
         id=int(d["id"]),
@@ -80,6 +84,7 @@ def dict_vers_compte(d: Dict) -> CompteBancaire:
 
 
 def transaction_vers_dict(t: Transaction) -> Dict:
+    """Transforme une transaction en dictionnaire prêt à écrire en JSON."""
     return {
         "id": t.id,
         "compte_source_id": t.compte_source_id,
@@ -92,6 +97,7 @@ def transaction_vers_dict(t: Transaction) -> Dict:
 
 
 def dict_vers_transaction(d: Dict) -> Transaction:
+    """Recrée une transaction à partir de son dictionnaire JSON."""
     source = d.get("compte_source_id")
     destinataire = d.get("compte_destinataire_id")
     return Transaction(

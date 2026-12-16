@@ -166,16 +166,20 @@ class DepotMySQL(Depot):
 
     # --- Identifiants ---------------------------------------------------------
     def prochain_id_user(self) -> int:
+        """Donne l'identifiant libre pour le prochain utilisateur."""
         return self._suivant("utilisateur")
 
     def prochain_id_compte(self) -> int:
+        """Donne l'identifiant libre pour le prochain compte."""
         return self._suivant("compte")
 
     def prochain_id_transaction(self) -> int:
+        """Donne l'identifiant libre pour la prochaine transaction."""
         return self._suivant("transaction_bancaire")
 
     # --- Utilisateurs ---------------------------------------------------------
     def sauver_user(self, user: User) -> None:
+        """Insère l'utilisateur dans la table utilisateur, ou le met à jour s'il existe déjà."""
         with self._transaction() as curseur:
             curseur.execute(_SAUVER_USER, (
                 user.id, user.nom, user.prenom, user.email, user.telephone, user.adresse,
@@ -184,43 +188,53 @@ class DepotMySQL(Depot):
             ))
 
     def supprimer_user(self, user_id: int) -> None:
+        """Supprime la ligne de l'utilisateur dans la table utilisateur."""
         with self._transaction() as curseur:
             curseur.execute("DELETE FROM utilisateur WHERE id = %s", (user_id,))
 
     def trouver_user(self, user_id: int) -> User | None:
+        """Renvoie l'utilisateur qui a cet identifiant, ou None."""
         lignes = self._lignes("SELECT * FROM utilisateur WHERE id = %s", user_id)
         return self._vers_user(lignes[0]) if lignes else None
 
     def trouver_user_par_email(self, email: str) -> User | None:
+        """Renvoie l'utilisateur qui a cet email (sans tenir compte de la casse), ou None."""
         lignes = self._lignes(
             "SELECT * FROM utilisateur WHERE LOWER(email) = %s", email.strip().lower()
         )
         return self._vers_user(lignes[0]) if lignes else None
 
     def lister_users(self) -> list[User]:
+        """Renvoie tous les utilisateurs, clients et administrateurs."""
         return [self._vers_user(lg) for lg in self._lignes("SELECT * FROM utilisateur ORDER BY id")]
 
     # --- Comptes --------------------------------------------------------------
     def sauver_compte(self, compte: CompteBancaire) -> None:
+        """Insère le compte dans la table compte, ou le met à jour s'il existe déjà."""
         with self._transaction() as curseur:
             curseur.execute(_SAUVER_COMPTE, self._params_compte(compte))
 
     def supprimer_compte(self, compte_id: int) -> None:
+        """Supprime la ligne du compte dans la table compte."""
         with self._transaction() as curseur:
             curseur.execute("DELETE FROM compte WHERE id = %s", (compte_id,))
 
     def trouver_compte(self, compte_id: int) -> CompteBancaire | None:
+        """Renvoie le compte qui a cet identifiant, ou None."""
         lignes = self._lignes("SELECT * FROM compte WHERE id = %s", compte_id)
         return self._vers_compte(lignes[0]) if lignes else None
 
     def trouver_compte_par_iban(self, iban: str) -> CompteBancaire | None:
+        """Renvoie le compte qui a cet IBAN, ou None."""
         lignes = self._lignes("SELECT * FROM compte WHERE iban = %s", iban)
         return self._vers_compte(lignes[0]) if lignes else None
 
     def lister_comptes(self) -> list[CompteBancaire]:
+        """Renvoie tous les comptes de la banque."""
         return [self._vers_compte(lg) for lg in self._lignes("SELECT * FROM compte ORDER BY id")]
 
     def lister_comptes_de(self, proprietaire_id: int) -> list[CompteBancaire]:
+        """Renvoie les comptes qui appartiennent à ce client."""
         lignes = self._lignes(
             "SELECT * FROM compte WHERE proprietaire_id = %s ORDER BY id", proprietaire_id
         )
@@ -228,14 +242,17 @@ class DepotMySQL(Depot):
 
     # --- Transactions ---------------------------------------------------------
     def ajouter_transaction(self, transaction: Transaction) -> None:
+        """Insère la transaction dans la table transaction_bancaire."""
         with self._transaction() as curseur:
             curseur.execute(_AJOUTER_TRANSACTION, self._params_transaction(transaction))
 
     def lister_transactions(self) -> list[Transaction]:
+        """Renvoie toutes les transactions enregistrées."""
         lignes = self._lignes("SELECT * FROM transaction_bancaire ORDER BY id")
         return [self._vers_transaction(lg) for lg in lignes]
 
     def lister_transactions_de(self, compte_id: int) -> list[Transaction]:
+        """Renvoie les transactions où ce compte est la source ou le destinataire."""
         lignes = self._lignes(
             "SELECT * FROM transaction_bancaire "
             "WHERE compte_source_id = %s OR compte_destinataire_id = %s ORDER BY id",
@@ -247,6 +264,7 @@ class DepotMySQL(Depot):
     def enregistrer_operation(
         self, comptes: list[CompteBancaire], transactions: list[Transaction]
     ) -> None:
+        """Met à jour les comptes et insère les transactions dans une seule transaction SQL (RG11)."""
         with self._transaction() as curseur:
             for compte in comptes:
                 curseur.execute(_SAUVER_COMPTE, self._params_compte(compte))

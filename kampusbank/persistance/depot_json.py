@@ -105,64 +105,83 @@ class DepotJson(Depot):
 
     # --- Identifiants ---------------------------------------------------------
     def prochain_id_user(self) -> int:
+        """Donne l'identifiant libre pour le prochain utilisateur."""
         return self._suivant(self._donnees["users"])
 
     def prochain_id_compte(self) -> int:
+        """Donne l'identifiant libre pour le prochain compte."""
         return self._suivant(self._donnees["comptes"])
 
     def prochain_id_transaction(self) -> int:
+        """Donne l'identifiant libre pour la prochaine transaction."""
         return self._suivant(self._donnees["transactions"])
 
     # --- Utilisateurs ---------------------------------------------------------
     def sauver_user(self, user: User) -> None:
+        """Ajoute l'utilisateur, ou le remplace s'il existe déjà, puis réécrit le fichier JSON."""
         self._modifier(lambda d: self._remplacer(d["users"], user_vers_dict(user)))
 
     def supprimer_user(self, user_id: int) -> None:
+        """Retire l'utilisateur du fichier JSON."""
         def changement(d: Donnees) -> None:
+            """Modification appliquée aux données avant l'écriture du fichier."""
             d["users"] = [u for u in d["users"] if u["id"] != user_id]
 
         self._modifier(changement)
 
     def trouver_user(self, user_id: int) -> User | None:
+        """Renvoie l'utilisateur qui a cet identifiant, ou None."""
         return next((u for u in self.lister_users() if u.id == user_id), None)
 
     def trouver_user_par_email(self, email: str) -> User | None:
+        """Renvoie l'utilisateur qui a cet email (sans tenir compte de la casse), ou None."""
         cible = email.strip().lower()
         return next((u for u in self.lister_users() if u.email.lower() == cible), None)
 
     def lister_users(self) -> list[User]:
+        """Renvoie tous les utilisateurs, clients et administrateurs."""
         return [dict_vers_user(u) for u in self._donnees["users"]]
 
     # --- Comptes --------------------------------------------------------------
     def sauver_compte(self, compte: CompteBancaire) -> None:
+        """Ajoute le compte, ou le remplace s'il existe déjà, puis réécrit le fichier JSON."""
         self._modifier(lambda d: self._remplacer(d["comptes"], compte_vers_dict(compte)))
 
     def supprimer_compte(self, compte_id: int) -> None:
+        """Retire le compte du fichier JSON."""
         def changement(d: Donnees) -> None:
+            """Modification appliquée aux données avant l'écriture du fichier."""
             d["comptes"] = [c for c in d["comptes"] if c["id"] != compte_id]
 
         self._modifier(changement)
 
     def trouver_compte(self, compte_id: int) -> CompteBancaire | None:
+        """Renvoie le compte qui a cet identifiant, ou None."""
         return next((c for c in self.lister_comptes() if c.id == compte_id), None)
 
     def trouver_compte_par_iban(self, iban: str) -> CompteBancaire | None:
+        """Renvoie le compte qui a cet IBAN, ou None."""
         return next((c for c in self.lister_comptes() if c.iban == iban), None)
 
     def lister_comptes(self) -> list[CompteBancaire]:
+        """Renvoie tous les comptes de la banque."""
         return [dict_vers_compte(c) for c in self._donnees["comptes"]]
 
     def lister_comptes_de(self, proprietaire_id: int) -> list[CompteBancaire]:
+        """Renvoie les comptes qui appartiennent à ce client."""
         return [c for c in self.lister_comptes() if c.proprietaire_id == proprietaire_id]
 
     # --- Transactions ---------------------------------------------------------
     def ajouter_transaction(self, transaction: Transaction) -> None:
+        """Ajoute la transaction à la fin de l'historique et réécrit le fichier JSON."""
         self._modifier(lambda d: d["transactions"].append(transaction_vers_dict(transaction)))
 
     def lister_transactions(self) -> list[Transaction]:
+        """Renvoie toutes les transactions enregistrées."""
         return [dict_vers_transaction(t) for t in self._donnees["transactions"]]
 
     def lister_transactions_de(self, compte_id: int) -> list[Transaction]:
+        """Renvoie les transactions où ce compte est la source ou le destinataire."""
         return [
             t
             for t in self.lister_transactions()
@@ -173,7 +192,9 @@ class DepotJson(Depot):
     def enregistrer_operation(
         self, comptes: list[CompteBancaire], transactions: list[Transaction]
     ) -> None:
+        """Écrit les comptes modifiés et leurs transactions en une seule écriture du fichier (RG11)."""
         def changement(d: Donnees) -> None:
+            """Modification appliquée aux données avant l'écriture du fichier."""
             for compte in comptes:
                 self._remplacer(d["comptes"], compte_vers_dict(compte))
             d["transactions"].extend(transaction_vers_dict(t) for t in transactions)

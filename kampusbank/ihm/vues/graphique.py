@@ -24,7 +24,7 @@ class GraphiqueSolde(tk.Canvas):
             parent,
             height=round(hauteur * self._echelle),
             background=theme.BLANC,
-            highlightthickness=1,
+            highlightthickness=0,
             highlightbackground=theme.BORDURE,
         )
         self._points: list[PointSolde] = []
