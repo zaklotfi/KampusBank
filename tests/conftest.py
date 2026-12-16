@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pytest
 
 from kampusbank.config import AdminInitial, Config
 from kampusbank.domaine import CompteCourant, User
-from kampusbank.domaine.exceptions import (
-    AccesRefuseError,
-    MontantInvalideError,
-    NonConnecteError,
-)
 from kampusbank.persistance import DepotMemoire
 from kampusbank.service import Session
 
@@ -121,54 +114,9 @@ def horloge() -> HorlogeTest:
     return HorlogeTest()
 
 
-# ---------------------------------------------------------------------------
-# Remplaçants PROVISOIRES du travail d'Abdallah (blocs B et D1).
-# Ils permettent de tester les blocs A et D2 dès maintenant.
-# À SUPPRIMER quand Session.exiger_connexion et valider_montant seront écrits :
-# il suffira alors d'utiliser la vraie Session et la vraie validation.
-# ---------------------------------------------------------------------------
-class SessionDeTest(Session):
-    """Session avec un contrôle d'accès minimal (RG2)."""
-
-    def exiger_connexion(self) -> User:
-        if self.utilisateur is None:
-            raise NonConnecteError("Vous devez être connecté.")
-        return self.utilisateur
-
-    def exiger_admin(self) -> User:
-        user = self.exiger_connexion()
-        if not user.admin:
-            raise AccesRefuseError("Action réservée aux administrateurs.")
-        return user
-
-
-def _valider_montant_provisoire(montant: Decimal | str) -> Decimal:
-    """Version minimale de RG17 (positif, 2 décimales maximum)."""
-    try:
-        valeur = Decimal(str(montant).replace(",", "."))
-    except InvalidOperation:
-        raise MontantInvalideError("Montant illisible.") from None
-    exposant = valeur.as_tuple().exponent
-    if valeur <= 0 or (isinstance(exposant, int) and exposant < -2):
-        raise MontantInvalideError("Montant positif avec 2 décimales maximum.")
-    return valeur
-
-
 @pytest.fixture
-def validation_provisoire(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Remplace valider_montant tant que le bloc B n'est pas fait."""
-    from kampusbank.service import validation
-
-    try:
-        validation.valider_montant(Decimal("1.00"))
-    except NotImplementedError:
-        monkeypatch.setattr(validation, "valider_montant", _valider_montant_provisoire)
-    yield
-
-
-@pytest.fixture
-def session_client(client: User) -> SessionDeTest:
+def session_client(client: User) -> Session:
     """Session où client est connecté."""
-    session = SessionDeTest()
+    session = Session()
     session.ouvrir(client)
     return session

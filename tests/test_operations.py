@@ -26,9 +26,9 @@ from kampusbank.domaine.exceptions import (
     VirementInvalideError,
 )
 from kampusbank.persistance import DepotMemoire
-from kampusbank.service import OperationService
+from kampusbank.service import OperationService, Session
 
-from .conftest import HEURE_FIXE, HorlogeTest, SessionDeTest
+from .conftest import HEURE_FIXE, HorlogeTest
 
 IBAN_BOB = "FR76-KPBK-2222-2222-2222-2222-222"
 
@@ -36,9 +36,8 @@ IBAN_BOB = "FR76-KPBK-2222-2222-2222-2222-222"
 @pytest.fixture
 def service(
     depot: DepotMemoire,
-    session_client: SessionDeTest,
+    session_client: Session,
     horloge: HorlogeTest,
-    validation_provisoire: None,
 ) -> OperationService:
     return OperationService(depot, session_client, horloge)
 
@@ -217,9 +216,8 @@ def test_operation_sur_le_compte_d_un_autre(service: OperationService, compte_bo
     assert compte_bob.solde == Decimal("100.00")
 
 
-@pytest.mark.usefixtures("validation_provisoire")
 def test_operation_sans_etre_connecte(depot: DepotMemoire, courant: CompteCourant) -> None:
-    service = OperationService(depot, SessionDeTest())
+    service = OperationService(depot, Session())
     with pytest.raises(NonConnecteError):
         service.deposer(courant.id, Decimal("10.00"))
 

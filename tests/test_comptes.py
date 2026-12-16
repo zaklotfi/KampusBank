@@ -16,13 +16,13 @@ from kampusbank.domaine.exceptions import (
     TypeCompteInconnuError,
 )
 from kampusbank.persistance import DepotMemoire
-from kampusbank.service import CompteService
+from kampusbank.service import CompteService, Session
 
-from .conftest import HEURE_FIXE, HorlogeTest, SessionDeTest
+from .conftest import HEURE_FIXE, HorlogeTest
 
 
 @pytest.fixture
-def service(depot: DepotMemoire, session_client: SessionDeTest, horloge: HorlogeTest) -> CompteService:
+def service(depot: DepotMemoire, session_client: Session, horloge: HorlogeTest) -> CompteService:
     return CompteService(depot, session_client, horloge)
 
 
@@ -94,7 +94,7 @@ def test_supprimer_compte_non_vide_refuse(service: CompteService, depot: DepotMe
 
 def test_non_connecte(depot: DepotMemoire) -> None:
     """RG2."""
-    service = CompteService(depot, SessionDeTest())
+    service = CompteService(depot, Session())
     with pytest.raises(NonConnecteError):
         service.lister_mes_comptes()
     with pytest.raises(NonConnecteError):

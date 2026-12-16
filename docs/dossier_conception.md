@@ -301,10 +301,11 @@ services : cacher un bouton ne suffirait pas. La fonction `compte_du_client`
 (`service/acces.py`) vérifie aussi qu'un client n'agit que sur ses propres comptes.
 
 **Annulation (RG13).** Annuler n'efface rien : l'argent repart dans l'autre sens et une
-transaction `ANNULATION` est ajoutée. Une annulation ne s'annule pas. **[à corriger en groupe]** Après
-l'annulation d'un virement entre deux clients, les soldes sont justes, mais le destinataire ne
-voit pas l'annulation dans son historique : `AdminService` crée une seule transaction pour les
-deux comptes, alors que `Transaction.compte_concerne_id` en attend une par compte.
+transaction `ANNULATION` est ajoutée. Une annulation ne s'annule pas. Pour un virement, cette
+transaction garde le compte source et le compte destinataire. La propriété
+`Transaction.comptes_concernes_ids` donne les comptes touchés par chaque opération, ce qui fait
+apparaître l'annulation dans l'historique des deux clients (test
+`test_annulation_d_un_virement_visible_sur_les_deux_comptes`).
 
 **Messages de connexion.** Le message est le même pour un email inconnu et pour un mauvais
 mot de passe, afin de ne pas révéler qui est inscrit.
