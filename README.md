@@ -40,6 +40,15 @@ python -m kampusbank.assemblage
 | `docs/` | UML, dossier de conception | F |
 | `kampusbank/assemblage.py` | branchement de tout (à faire ensemble) | tous |
 
+## Répartition
+
+| Membre | Blocs | Contenu |
+|---|---|---|
+| Zakaria | A + D2 | domaine (comptes, `crediter`/`debiter`, IBAN), services comptes et opérations |
+| Abdallah | B + C + D1 | validation, bcrypt, config, `DepotJson` + jeu de démo, services auth et admin |
+| Oussama | E + F | IHM Tkinter (MVC), diagramme UML, dossier de conception |
+| Tous | — | `assemblage.py`, relecture croisée, présentation |
+
 ## Règles du groupe
 
 1. **Les contrats sont gelés.** Les signatures des fichiers déjà écrits (exceptions,
