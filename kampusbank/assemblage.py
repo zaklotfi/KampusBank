@@ -28,7 +28,11 @@ def construire_depot(config: Config) -> Depot:
     """Choisit le dépôt d'après config.type_persistance (EC6, EC7)."""
     if config.type_persistance == "json":
         return DepotJson(config.fichier_donnees)
-    # Bloc C (optionnel) : ajouter "mysql" ici, sans toucher aux services.
+    if config.type_persistance == "mysql" and config.mysql is not None:
+        # importé ici : PyMySQL n'est nécessaire que si on choisit MySQL
+        from kampusbank.persistance.depot_mysql import DepotMySQL
+
+        return DepotMySQL(config.mysql)
     raise NotImplementedError(f"Persistance non gérée : {config.type_persistance}")
 
 
