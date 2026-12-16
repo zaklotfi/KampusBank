@@ -16,6 +16,7 @@ LIBELLES_TRANSACTION: dict[TypeTransaction, str] = {
     TypeTransaction.VIREMENT_EMIS: "Virement émis",
     TypeTransaction.VIREMENT_RECU: "Virement reçu",
     TypeTransaction.ANNULATION: "Annulation",
+    TypeTransaction.INTERETS: "Intérêts",
 }
 
 

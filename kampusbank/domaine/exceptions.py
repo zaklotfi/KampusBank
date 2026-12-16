@@ -101,6 +101,10 @@ class AucuneOperationAAnnulerError(CompteError):
     """RG13 : le compte n'a aucune opération annulable."""
 
 
+class InteretsDejaVersesError(CompteError):
+    """Les intérêts de l'année ont déjà été versés."""
+
+
 # --- Technique -------------------------------------------------------------
 class ConfigurationError(KampusBankError):
     """kampusbank.toml absent, illisible ou incomplet."""

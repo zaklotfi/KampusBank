@@ -1,10 +1,11 @@
-"""Espace administrateur (RG2, RG13, statistiques).
+"""Espace administrateur (RG2, RG13, statistiques, intérêts annuels).
 
 Toutes les méthodes publiques commencent par session.exiger_admin() (RG2).
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -14,6 +15,7 @@ from kampusbank.domaine.exceptions import (
     AucuneOperationAAnnulerError,
     CompteIntrouvableError,
     EmailDejaUtiliseError,
+    InteretsDejaVersesError,
     UtilisateurIntrouvableError,
 )
 from kampusbank.persistance import Depot
@@ -28,16 +30,29 @@ class Statistiques:
 
     nb_clients: int
     nb_comptes: int
-    total_depots: Decimal  # somme des soldes de tous les comptes (argent détenu par la banque)
+    # « Somme totale des dépôts » au sens bancaire : l'argent que les clients ont
+    # confié à la banque, c'est-à-dire la somme des soldes de tous les comptes.
+    total_depots: Decimal
+    # Autre lecture possible : le total des opérations DEPOT effectuées,
+    # moins les dépôts annulés (RG13). Affiché à côté pour lever l'ambiguïté.
+    montant_depose: Decimal = Decimal("0.00")
 
 
 class AdminService:
     """Supervision des clients et des comptes."""
 
-    def __init__(self, depot: Depot, session: Session, horloge: Horloge = datetime.now) -> None:
+    def __init__(
+        self,
+        depot: Depot,
+        session: Session,
+        horloge: Horloge = datetime.now,
+        taux_interets: Mapping[str, Decimal] | None = None,
+    ) -> None:
         self._depot = depot
         self._session = session
         self._horloge = horloge
+        # Taux annuels par code de type de compte, lus dans kampusbank.toml (EC7).
+        self._taux_interets = dict(taux_interets or {})
 
     # --- Clients ------------------------------------------------------------
     def lister_clients(self) -> list[User]:
@@ -207,15 +222,71 @@ class AdminService:
         self._depot.enregistrer_operation(modifies, [annulation])
         return annulation
 
+    # --- Intérêts annuels ---------------------------------------------------
+    def verser_interets(self) -> list[Transaction]:
+        """Verse les intérêts de l'année sur chaque compte, en une seule opération.
+
+        Chaque compte calcule lui-même ses intérêts (polymorphisme, EC2) avec le
+        taux de son type lu dans la configuration. Les comptes bloqués ne
+        reçoivent rien (RG7) et un montant nul ne crée pas de transaction.
+        Lève InteretsDejaVersesError si les intérêts de l'année sont déjà versés.
+        """
+        self._session.exiger_admin()
+        maintenant = self._horloge()
+        deja_verses = any(
+            t.type is TypeTransaction.INTERETS and t.date.year == maintenant.year
+            for t in self._depot.lister_transactions()
+        )
+        if deja_verses:
+            raise InteretsDejaVersesError(
+                f"Les intérêts de {maintenant.year} ont déjà été versés."
+            )
+
+        prochain_id = self._depot.prochain_id_transaction()
+        modifies: list[CompteBancaire] = []
+        versements: list[Transaction] = []
+        for compte in self._depot.lister_comptes():
+            if compte.est_bloque:
+                continue
+            taux = self._taux_interets.get(compte.type, Decimal(0))
+            montant = compte.calculer_interets(taux)
+            if montant <= 0:
+                continue
+            compte.crediter(montant)
+            modifies.append(compte)
+            versements.append(
+                Transaction(
+                    id=prochain_id + len(versements),
+                    compte_source_id=None,
+                    compte_destinataire_id=compte.id,
+                    type=TypeTransaction.INTERETS,
+                    montant=montant,
+                    date=maintenant,
+                    libelle=f"Intérêts {maintenant.year} ({_pourcentage(taux)})",
+                )
+            )
+        if versements:
+            self._depot.enregistrer_operation(modifies, versements)
+        return versements
+
     # --- Statistiques -------------------------------------------------------
     def statistiques(self) -> Statistiques:
-        """Nombre de clients, de comptes et somme totale des dépôts (soldes)."""
+        """Nombre de clients, de comptes, somme des soldes et total des dépôts effectués."""
         self._session.exiger_admin()
         comptes = self._depot.lister_comptes()
+        transactions = self._depot.lister_transactions()
+        deposes = sum(
+            (t.montant for t in transactions if t.type is TypeTransaction.DEPOT), Decimal("0.00")
+        )
+        depots_annules = sum(
+            (t.montant for t in _depots_annules(transactions)),
+            Decimal("0.00"),
+        )
         return Statistiques(
             nb_clients=sum(1 for u in self._depot.lister_users() if not u.admin),
             nb_comptes=len(comptes),
             total_depots=sum((c.solde for c in comptes), Decimal("0.00")),
+            montant_depose=deposes - depots_annules,
         )
 
     # --- Interne --------------------------------------------------------------
@@ -235,6 +306,33 @@ class AdminService:
     def _compte_optionnel(self, compte_id: int | None) -> CompteBancaire | None:
         """Le compte s'il existe encore (il a pu être supprimé depuis l'opération)."""
         return self._depot.trouver_compte(compte_id) if compte_id is not None else None
+
+
+def _depots_annules(transactions: list[Transaction]) -> list[Transaction]:
+    """Les dépôts qui ont été annulés (RG13).
+
+    Annuler un dépôt débite le compte sans rien créditer : l'annulation n'a
+    qu'un compte source. Elle porte sur la dernière opération de ce compte,
+    qu'on retrouve en remontant son historique (ce peut aussi être des intérêts).
+    """
+    ordre = sorted(transactions, key=lambda t: (t.date, t.id))
+    annules: list[Transaction] = []
+    for position, annulation in enumerate(ordre):
+        if (
+            annulation.type is not TypeTransaction.ANNULATION
+            or annulation.compte_destinataire_id is not None
+        ):
+            continue
+        compte = annulation.compte_source_id
+        precedentes = [t for t in ordre[:position] if compte in t.comptes_concernes_ids]
+        if precedentes and precedentes[-1].type is TypeTransaction.DEPOT:
+            annules.append(precedentes[-1])
+    return annules
+
+
+def _pourcentage(taux: Decimal) -> str:
+    """0.024 -> « 2,4 % »."""
+    return format((taux * 100).normalize(), "f").replace(".", ",") + " %"
 
 
 def _compacter(texte: str) -> str:

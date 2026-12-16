@@ -353,7 +353,14 @@ class FauxAdminService:
     def statistiques(self) -> Statistiques:
         comptes = self.lister_comptes()
         total = sum((c.solde for c in comptes), Decimal("0.00"))
-        return Statistiques(len(self.lister_clients()), len(comptes), total)
+        deposes = sum(
+            (t.montant for t in self._banque.transactions if t.type is TypeTransaction.DEPOT),
+            Decimal("0.00"),
+        )
+        return Statistiques(len(self.lister_clients()), len(comptes), total, deposes)
+
+    def verser_interets(self) -> list[Transaction]:
+        return []
 
 
 def _modifier(

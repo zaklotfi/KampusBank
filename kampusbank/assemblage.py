@@ -45,7 +45,7 @@ def construire_services(config: Config, depot: Depot) -> Services:
         auth=AuthService(depot, session, config),
         comptes=CompteService(depot, session),
         operations=OperationService(depot, session),
-        admin=AdminService(depot, session),
+        admin=AdminService(depot, session, taux_interets=config.taux_interets),
     )
 
 

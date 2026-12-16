@@ -34,7 +34,7 @@ erDiagram
     }
     TRANSACTION {
         int id PK
-        enum type "DEPOT, RETRAIT, VIREMENT_EMIS, VIREMENT_RECU, ANNULATION"
+        enum type "DEPOT, RETRAIT, VIREMENT_EMIS, VIREMENT_RECU, ANNULATION, INTERETS"
         decimal montant
         datetime date
         string libelle

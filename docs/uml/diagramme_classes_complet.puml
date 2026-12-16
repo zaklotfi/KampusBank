@@ -59,15 +59,16 @@ package "kampusbank.domaine" as domaine #F7FAFD {
     + {abstract} libelle_type : str {readOnly}
     + crediter(montant : Decimal) : None
     + debiter(montant : Decimal) : None
+    + calculer_interets(taux : Decimal) : Decimal
     + bloquer() : None
     + debloquer() : None
   }
 
   class CompteCourant {
     + {static} TYPE_CODE = "COURANT"
-  + {static} LIBELLE = "Compte courant"
     + {static} LIBELLE = "Compte courant"
     + libelle_type : str
+    + calculer_interets(taux : Decimal) : Decimal
   }
   class LivretA {
     + {static} TYPE_CODE = "LIVRET_A"
@@ -103,6 +104,7 @@ package "kampusbank.domaine" as domaine #F7FAFD {
     VIREMENT_EMIS
     VIREMENT_RECU
     ANNULATION
+    INTERETS
   }
 
   note "EC2 : chaque sous-classe s'enregistre seule\ndans TYPES_COMPTE. Ajouter un type de compte,\nc'est écrire une sous-classe, sans aucun if ailleurs.\nEC3 : le solde ne change que par crediter / debiter." as NoteEC2
@@ -204,12 +206,14 @@ package "kampusbank.service" as service #FFFBF0 {
     + rechercher_clients(nom, email, numero_compte) : list[User]
     + bloquer_compte(compte_id) : None
     + annuler_derniere_operation(compte_id) : Transaction
+    + verser_interets() : list[Transaction]
     + statistiques() : Statistiques
   }
   class Statistiques <<dataclass(frozen=True)>> {
     + nb_clients : int
     + nb_comptes : int
     + total_depots : Decimal
+    + montant_depose : Decimal
   }
   class "validation" as Validation <<module>> {
     + valider_email(email) : str

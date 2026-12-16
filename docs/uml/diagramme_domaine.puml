@@ -47,6 +47,7 @@ abstract class CompteBancaire <<abstract>> {
   + {abstract} libelle_type : str
   + crediter(montant : Decimal) : None
   + debiter(montant : Decimal) : None
+  + calculer_interets(taux : Decimal) : Decimal
   + bloquer() : None
   + debloquer() : None
 }
@@ -54,6 +55,7 @@ abstract class CompteBancaire <<abstract>> {
 class CompteCourant {
   + {static} TYPE_CODE = "COURANT"
   + {static} LIBELLE = "Compte courant"
+  + calculer_interets(taux : Decimal) : Decimal
 }
 class LivretA {
   + {static} TYPE_CODE = "LIVRET_A"
@@ -87,6 +89,7 @@ enum TypeTransaction <<enumeration>> {
   VIREMENT_EMIS
   VIREMENT_RECU
   ANNULATION
+  INTERETS
 }
 
 User "1" -right- "0..*" CompteBancaire : possède >

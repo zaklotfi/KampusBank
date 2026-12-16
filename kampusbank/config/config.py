@@ -7,8 +7,9 @@ reçoivent un objet Config et ne lisent jamais le fichier eux-mêmes.
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +50,9 @@ class Config:
     duree_blocage_minutes: int  # RG3
     admin_initial: AdminInitial
     mysql: MySQLConfig | None = None
+    # Taux annuels par code de type de compte, en fraction (Decimal("0.03") = 3 %).
+    # Un type absent n'est pas rémunéré.
+    taux_interets: dict[str, Decimal] = field(default_factory=dict)
 
 
 def charger_config(chemin: Path) -> Config:
@@ -105,7 +109,26 @@ def charger_config(chemin: Path) -> Config:
             mot_de_passe=_lire(admin, "admin_initial", "mot_de_passe", str),
         ),
         mysql=mysql,
+        taux_interets=_lire_taux(donnees.get("interets", {})),
     )
+
+
+def _lire_taux(section: Any) -> dict[str, Decimal]:
+    """Section [interets] facultative : CODE_DU_TYPE = taux en pourcentage (3 = 3 %)."""
+    if not isinstance(section, dict):
+        raise ConfigurationError("La section [interets] doit contenir des taux.")
+    taux: dict[str, Decimal] = {}
+    for code, valeur in section.items():
+        if isinstance(valeur, bool) or not isinstance(valeur, (int, float, str)):
+            raise ConfigurationError(f"Taux interets.{code} : nombre attendu.")
+        try:
+            pourcentage = Decimal(str(valeur))
+        except InvalidOperation:
+            raise ConfigurationError(f"Taux interets.{code} illisible : {valeur}.") from None
+        if not Decimal(0) <= pourcentage <= Decimal(100):
+            raise ConfigurationError(f"Taux interets.{code} : entre 0 et 100 attendu.")
+        taux[code] = pourcentage / 100
+    return taux
 
 
 def _section(donnees: dict[str, Any], nom: str) -> dict[str, Any]:

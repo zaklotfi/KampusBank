@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS transaction_bancaire (
     id                     INT           NOT NULL PRIMARY KEY,
     compte_source_id       INT           NULL,
     compte_destinataire_id INT           NULL,
-    type ENUM('DEPOT', 'RETRAIT', 'VIREMENT_EMIS', 'VIREMENT_RECU', 'ANNULATION') NOT NULL,
+    type ENUM('DEPOT', 'RETRAIT', 'VIREMENT_EMIS', 'VIREMENT_RECU', 'ANNULATION', 'INTERETS') NOT NULL,
     montant                DECIMAL(12,2) NOT NULL,
     date                   DATETIME(6)   NOT NULL,
     libelle                VARCHAR(255)  NOT NULL DEFAULT '',
