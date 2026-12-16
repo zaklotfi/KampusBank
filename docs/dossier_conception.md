@@ -5,11 +5,6 @@
 Ce dossier explique, pour chaque exigence EC1 à EC10, comment elle est respectée et où
 la trouver dans le code.
 
-> **État au 16/12/2026.** Le domaine et les services de comptes et d'opérations
-> (blocs A et D2) sont encore à l'état de contrats : signatures et docstrings écrites, corps
-> à remplir. Les passages concernés portent la mention **[à vérifier]** : il faudra les
-> relire, puis retirer la mention, quand ces blocs seront fusionnés dans `main`.
-
 ## 1. Vue d'ensemble
 
 KampusBank est une application de bureau. Un client gère ses comptes ; un administrateur
@@ -34,9 +29,9 @@ Exemple : un client retire 50 €.
 2. Le contrôleur convertit le texte avec `valider_montant` (RG17), puis appelle
    `OperationService.retirer`.
 3. Le service vérifie la session (RG2) et les bornes (RG9), puis appelle `compte.debiter`,
-   qui refuse un solde négatif ou un compte bloqué. **[à vérifier]**
+   qui refuse un solde négatif ou un compte bloqué.
 4. Le service enregistre le compte et la transaction en une seule fois avec
-   `depot.enregistrer_operation` (RG12). **[à vérifier]**
+   `depot.enregistrer_operation` (RG12).
 5. Le contrôleur demande à la vue de se mettre à jour et d'afficher un message de réussite.
 
 Si une étape lève une `KampusBankError`, le contrôleur l'attrape et la vue affiche son
@@ -66,7 +61,8 @@ en héritent. Ajouter un type de compte, c'est écrire une sous-classe, et rien 
 ![Classes du domaine](uml/diagramme_domaine.png)
 
 **Dans le code** (`domaine/compte.py`).
-- Chaque sous-classe donne son code (`TYPE_CODE`) et son nom affiché (`libelle_type`).
+- Chaque sous-classe donne son code (`TYPE_CODE`) et son nom affiché (`LIBELLE`, renvoyé par
+  la propriété `libelle_type`).
 - `__init_subclass__` est appelé par Python à la création de chaque sous-classe : il
   l'inscrit dans le dictionnaire `TYPES_COMPTE`.
 - `creer_compte(type_code, ...)` cherche la classe dans ce dictionnaire. Il remplace les
@@ -77,18 +73,19 @@ en héritent. Ajouter un type de compte, c'est écrire une sous-classe, et rien 
 ```python
 class LivretJeune(CompteBancaire):
     TYPE_CODE = "LIVRET_JEUNE"
+    LIBELLE = "Livret Jeune"
 
     @property
     def libelle_type(self) -> str:
-        return "Livret Jeune"
+        return self.LIBELLE
 ```
 
-`CompteService.types_disponibles()` lit `TYPES_COMPTE` **[à vérifier]**, et la liste
+`CompteService.types_disponibles()` lit `TYPES_COMPTE`, et la liste
 déroulante « Nouveau compte » affiche ce que ce service renvoie. Le nouveau type apparaît
 donc sans modifier ni les services ni l'interface.
 
 **Preuve.** `test_registre_des_types_de_compte` et `test_compte_bancaire_est_abstrait`
-(`tests/test_contrats.py`). À noter : le premier compare le registre à la liste exacte des
+(`tests/test_contrats.py`), `test_types_disponibles` (`tests/test_comptes.py`). À noter : le premier compare le registre à la liste exacte des
 trois types. Si `LivretJeune` est ajouté pour de bon, il faut aussi l'ajouter à ce test.
 
 ## 4. EC3 – Encapsulation
@@ -100,15 +97,18 @@ trois types. Si `LivretJeune` est ajouté pour de bon, il faut aussi l'ajouter �
 - Les attributs sont préfixés par `_` : `_solde`, `_statut`, `_iban`...
 - Ils sont exposés par des `@property` sans setter. `compte.solde = 1000` lève une
   `AttributeError`.
-- `debiter` lève `SoldeInsuffisantError` si le solde devient négatif, et `CompteBloqueError`
-  si le compte est bloqué (RG7). **[à vérifier]**
+- `crediter` et `debiter` refusent un compte bloqué (`CompteBloqueError`, RG7) et un montant
+  nul ou négatif. `debiter` refuse aussi de rendre le solde négatif
+  (`SoldeInsuffisantError`).
 - `Transaction` est une `dataclass(frozen=True)` : l'historique ne peut pas être modifié
   après coup.
 - `User` protège son identifiant, son rôle et le hash du mot de passe. Le rôle
   administrateur ne peut pas être changé après la création.
 
-**Preuve.** `test_transaction_immuable` (`tests/test_contrats.py`), puis
-`tests/test_domaine.py` pour `crediter` et `debiter` **[à vérifier]**.
+**Preuve.** `test_transaction_immuable` (`tests/test_contrats.py`),
+`test_le_solde_ne_peut_pas_etre_modifie_directement`,
+`test_debiter_plus_que_le_solde_est_refuse` et `test_compte_bloque_ni_debit_ni_credit`
+(`tests/test_domaine.py`).
 
 ## 5. EC4 – Exceptions métier
 
@@ -174,7 +174,8 @@ sont pas des règles de gestion.
 | `DepotJson` | stockage par défaut |
 | `DepotMySQL` | option, choisie dans `kampusbank.toml` |
 
-**Virement atomique (RG11).** `enregistrer_operation(comptes, transactions)` enregistre tout
+**Virement atomique (RG11).** `OperationService` vérifie tout avant de toucher aux soldes :
+si une condition échoue, aucun des deux comptes ne change. Ensuite, `enregistrer_operation(comptes, transactions)` enregistre tout
 ou rien :
 - en JSON, on écrit un fichier temporaire, puis `os.replace` remplace l'ancien fichier d'un
   seul coup. Une coupure au milieu de l'écriture laisse l'ancien fichier intact ;
@@ -296,10 +297,14 @@ de remplacer un vrai dépôt par `DepotMemoire` dans les tests.
 
 **Session partagée.** Un seul objet `Session` garde l'utilisateur connecté. Les services
 appellent `exiger_connexion` ou `exiger_admin` (RG2). Le contrôle d'accès est donc dans les
-services : cacher un bouton ne suffirait pas.
+services : cacher un bouton ne suffirait pas. La fonction `compte_du_client`
+(`service/acces.py`) vérifie aussi qu'un client n'agit que sur ses propres comptes.
 
 **Annulation (RG13).** Annuler n'efface rien : l'argent repart dans l'autre sens et une
-transaction `ANNULATION` est ajoutée. Une annulation ne s'annule pas.
+transaction `ANNULATION` est ajoutée. Une annulation ne s'annule pas. **[à corriger en groupe]** Après
+l'annulation d'un virement entre deux clients, les soldes sont justes, mais le destinataire ne
+voit pas l'annulation dans son historique : `AdminService` crée une seule transaction pour les
+deux comptes, alors que `Transaction.compte_concerne_id` en attend une par compte.
 
 **Messages de connexion.** Le message est le même pour un email inconnu et pour un mauvais
 mot de passe, afin de ne pas révéler qui est inscrit.
