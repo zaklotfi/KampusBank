@@ -7,7 +7,14 @@ from decimal import Decimal
 
 import pytest
 
-from kampusbank.domaine import CompteBancaire, CompteCourant, LivretA, TypeTransaction, User
+from kampusbank.domaine import (
+    CompteBancaire,
+    CompteCourant,
+    LivretA,
+    Transaction,
+    TypeTransaction,
+    User,
+)
 from kampusbank.domaine.exceptions import (
     AccesRefuseError,
     CompteBloqueError,
@@ -275,3 +282,23 @@ def test_historique_par_periode(service: OperationService) -> None:
 def test_historique_d_un_compte_d_un_autre(service: OperationService, compte_bob: CompteCourant) -> None:
     with pytest.raises(AccesRefuseError):
         service.historique(compte_id=compte_bob.id)
+
+
+@pytest.mark.usefixtures("operations")
+def test_annulation_d_un_virement_visible_sur_les_deux_comptes(
+    service: OperationService, depot: DepotMemoire, courant: CompteCourant, livret: LivretA
+) -> None:
+    """RG13 + RG12 : l'annulation d'un virement (une seule transaction, faite par
+    l'admin) apparaît dans l'historique des deux comptes touchés."""
+    annulation = Transaction(
+        depot.prochain_id_transaction(),
+        livret.id,
+        courant.id,
+        TypeTransaction.ANNULATION,
+        Decimal("200.00"),
+        datetime(2026, 12, 5),
+    )
+    depot.ajouter_transaction(annulation)
+    assert service.historique(compte_id=livret.id)[-1] == annulation
+    assert service.historique(compte_id=courant.id)[-1] == annulation
+    assert service.historique().count(annulation) == 1

@@ -73,7 +73,7 @@ class Transaction <<dataclass(frozen=True)>> {
   + date : datetime
   + libelle : str = ""
   --
-  + compte_concerne_id : int | None {readOnly}
+  + comptes_concernes_ids : frozenset[int] {readOnly}
 }
 
 enum StatutCompte <<enumeration>> {

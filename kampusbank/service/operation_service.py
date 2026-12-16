@@ -152,9 +152,10 @@ class OperationService:
     ) -> list[Transaction]:
         """Transactions des comptes du client connecté, filtrées (None = pas de filtre).
 
-        Chaque transaction apparaît sur le compte qu'elle concerne
-        (compte_concerne_id) : un virement entre ses comptes donne une ligne
-        « émis » sur la source et une ligne « reçu » sur la destination.
+        Chaque transaction apparaît sur les comptes qu'elle concerne
+        (comptes_concernes_ids) : un virement entre ses comptes donne une ligne
+        « émis » sur la source et une ligne « reçu » sur la destination ;
+        l'annulation d'un virement apparaît sur les deux comptes.
         """
         client = self._session.exiger_connexion()
         if compte_id is not None:
@@ -166,7 +167,7 @@ class OperationService:
         resultat: dict[int, Transaction] = {}
         for compte in comptes:
             for transaction in self._depot.lister_transactions_de(compte.id):
-                if transaction.compte_concerne_id not in ids:
+                if not transaction.comptes_concernes_ids & ids:
                     continue
                 if type is not None and transaction.type is not type:
                     continue

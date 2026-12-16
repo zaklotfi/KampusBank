@@ -125,14 +125,21 @@ def test_types_de_compte(classe: type[CompteBancaire], code: str, libelle: str) 
 
 # --- Transaction ----------------------------------------------------------------
 @pytest.mark.parametrize(
-    ("type_transaction", "attendu"),
+    ("type_transaction", "source", "destinataire", "attendu"),
     [
-        (TypeTransaction.DEPOT, 2),
-        (TypeTransaction.RETRAIT, 1),
-        (TypeTransaction.VIREMENT_EMIS, 1),
-        (TypeTransaction.VIREMENT_RECU, 2),
+        (TypeTransaction.DEPOT, None, 2, {2}),
+        (TypeTransaction.RETRAIT, 1, None, {1}),
+        (TypeTransaction.VIREMENT_EMIS, 1, 2, {1}),
+        (TypeTransaction.VIREMENT_RECU, 1, 2, {2}),
+        (TypeTransaction.ANNULATION, None, 2, {2}),  # annulation d'un retrait
+        (TypeTransaction.ANNULATION, 2, 1, {1, 2}),  # annulation d'un virement
     ],
 )
-def test_compte_concerne(type_transaction: TypeTransaction, attendu: int) -> None:
-    transaction = Transaction(1, 1, 2, type_transaction, Decimal("5.00"), HEURE_FIXE)
-    assert transaction.compte_concerne_id == attendu
+def test_comptes_concernes(
+    type_transaction: TypeTransaction,
+    source: int | None,
+    destinataire: int | None,
+    attendu: set[int],
+) -> None:
+    transaction = Transaction(1, source, destinataire, type_transaction, Decimal("5.00"), HEURE_FIXE)
+    assert transaction.comptes_concernes_ids == attendu
