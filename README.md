@@ -30,6 +30,14 @@ python -m kampusbank.assemblage
 
 (Ne marche qu'une fois l'intégration faite.)
 
+Pour essayer l'interface tout de suite, avec des données fictives (rien n'est enregistré) :
+
+```bash
+python -m outils.demo_ihm
+```
+
+Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1234`.
+
 ## Organisation du code
 
 | Dossier | Rôle | Bloc |
