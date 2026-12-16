@@ -1,0 +1,65 @@
+@startuml cas_utilisation_admin
+title KampusBank – Cas d'utilisation : espace administrateur
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #0B3D6E
+  ArrowColor #0B3D6E
+}
+skinparam rectangle {
+  BorderColor #0B3D6E
+  FontColor #0B3D6E
+}
+skinparam ArrowColor #0B3D6E
+
+actor "Administrateur" as Admin
+
+rectangle "KampusBank – espace administrateur" {
+  usecase "Se connecter" as Connecter
+  usecase "Se déconnecter" as Deconnecter
+
+  usecase "Gérer les clients" as GererClients
+  usecase "Lister les clients" as ListerClients
+  usecase "Voir le détail d'un client\net ses comptes" as DetailClient
+  usecase "Modifier un client" as ModifClient
+  usecase "Supprimer un client" as SupprClient
+  usecase "Confirmer la\nsuppression" as Confirmer
+  usecase "Rechercher un client\n(nom, email, n° de compte,\ncritères combinables)" as Rechercher
+
+  usecase "Gérer les comptes" as GererComptes
+  usecase "Lister tous les comptes" as ListerComptes
+  usecase "Voir les comptes\nd'un client" as ComptesClient
+  usecase "Bloquer / débloquer\nun compte (RG7)" as BloquerCompte
+  usecase "Consulter l'historique\nd'un compte" as HistoAdmin
+  usecase "Annuler la dernière\nopération (RG13)" as Annuler
+
+  usecase "Consulter les statistiques\n(clients, comptes, dépôts)" as Stats
+}
+
+Admin --> Connecter
+Admin --> GererClients
+Admin --> GererComptes
+Admin --> Stats
+Admin --> Deconnecter
+
+GererClients ..> ListerClients : <<include>>
+GererClients <.. DetailClient : <<extend>>
+GererClients <.. ModifClient : <<extend>>
+GererClients <.. SupprClient : <<extend>>
+GererClients <.. Rechercher : <<extend>>
+SupprClient ..> Confirmer : <<include>>
+
+GererComptes ..> ListerComptes : <<include>>
+GererComptes <.. ComptesClient : <<extend>>
+GererComptes <.. BloquerCompte : <<extend>>
+GererComptes <.. HistoAdmin : <<extend>>
+GererComptes <.. Annuler : <<extend>>
+
+note bottom of Admin
+  RG2 : ces cas sont réservés aux
+  administrateurs (Session.exiger_admin).
+end note
+@enduml

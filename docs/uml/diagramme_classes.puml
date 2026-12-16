@@ -1,0 +1,282 @@
+@startuml diagramme_classes
+title KampusBank – Diagramme de classes
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0B3D6E
+  ArrowColor #0B3D6E
+  HeaderBackgroundColor #E3ECF7
+}
+skinparam package {
+  BorderColor #0B3D6E
+  FontColor #0B3D6E
+}
+hide empty members
+
+' ======================================================================
+package "kampusbank.domaine" as domaine #F7FAFD {
+
+  class User {
+    - _id : int
+    + nom : str
+    + prenom : str
+    + email : str
+    + telephone : str
+    + adresse : str
+    + date_naissance : date
+    - _mot_de_passe_hash : str
+    - _admin : bool
+    + echecs_connexion : int
+    + bloque_jusqu_a : datetime | None
+    --
+    + id : int {readOnly}
+    + mot_de_passe_hash : str {readOnly}
+    + admin : bool {readOnly}
+    + nom_complet : str {readOnly}
+    + changer_mot_de_passe_hash(nouveau_hash : str) : None
+  }
+
+  abstract class CompteBancaire <<abstract>> {
+    + {static} TYPE_CODE : str
+    - _id : int
+    - _proprietaire_id : int
+    - _iban : str
+    - _solde : Decimal
+    - _statut : StatutCompte
+    - _date_creation : datetime
+    --
+    + id : int {readOnly}
+    + iban : str {readOnly}
+    + type : str {readOnly}
+    + solde : Decimal {readOnly}
+    + statut : StatutCompte {readOnly}
+    + est_bloque : bool {readOnly}
+    + {abstract} libelle_type : str {readOnly}
+    + crediter(montant : Decimal) : None
+    + debiter(montant : Decimal) : None
+    + bloquer() : None
+    + debloquer() : None
+  }
+
+  class CompteCourant {
+    + {static} TYPE_CODE = "COURANT"
+    + libelle_type : str
+  }
+  class LivretA {
+    + {static} TYPE_CODE = "LIVRET_A"
+    + libelle_type : str
+  }
+  class PEL {
+    + {static} TYPE_CODE = "PEL"
+    + libelle_type : str
+  }
+
+  class Transaction <<dataclass(frozen=True)>> {
+    + id : int
+    + compte_source_id : int | None
+    + compte_destinataire_id : int | None
+    + type : TypeTransaction
+    + montant : Decimal
+    + date : datetime
+    + libelle : str = ""
+  }
+
+  enum StatutCompte <<enumeration>> {
+    ACTIF
+    BLOQUE
+  }
+
+  enum TypeTransaction <<enumeration>> {
+    DEPOT
+    RETRAIT
+    VIREMENT_EMIS
+    VIREMENT_RECU
+    ANNULATION
+  }
+
+  note "EC2 : chaque sous-classe s'enregistre seule\ndans TYPES_COMPTE. Ajouter un type de compte,\nc'est écrire une sous-classe, sans aucun if ailleurs.\nEC3 : le solde ne change que par crediter / debiter." as NoteEC2
+
+  class "fabrique (module compte)" as Fabrique <<utility>> {
+    + TYPES_COMPTE : dict[str, type[CompteBancaire]]
+    + creer_compte(type_code : str, ...) : CompteBancaire
+    + generer_iban(iban_existe : Callable) : str
+  }
+}
+
+CompteBancaire <|-- CompteCourant
+CompteBancaire <|-- LivretA
+CompteBancaire <|-- PEL
+
+User "1" -- "0..*" CompteBancaire : possède >
+CompteBancaire "0..1" -- "0..*" Transaction : source >
+CompteBancaire "0..1" -- "0..*" Transaction : destinataire >
+CompteBancaire --> StatutCompte
+Transaction --> TypeTransaction
+Fabrique ..> CompteBancaire : <<create>>
+NoteEC2 .. CompteBancaire
+
+' ======================================================================
+package "kampusbank.domaine.exceptions" as exc #FDF7F7 {
+  class KampusBankError
+  class ValidationError
+  class AuthentificationError
+  class CompteError
+  class "EmailInvalideError\nTelephoneInvalideError\nMotDePasseInvalideError\nMontantInvalideError\n..." as ExcValidation
+  class "IdentifiantsInvalidesError\nUtilisateurBloqueError\nNonConnecteError\nAccesRefuseError" as ExcAuth
+  class "CompteBloqueError\nSoldeInsuffisantError\nSoldeNonNulError\nPlafondDepasseError\n..." as ExcCompte
+}
+Exception <|-- KampusBankError
+KampusBankError <|-- ValidationError
+KampusBankError <|-- AuthentificationError
+KampusBankError <|-- CompteError
+ValidationError <|-- ExcValidation
+AuthentificationError <|-- ExcAuth
+CompteError <|-- ExcCompte
+
+' ======================================================================
+package "kampusbank.persistance" as persistance #F7FDF8 {
+  abstract class Depot <<abstract>> {
+    + {abstract} prochain_id_user() : int
+    + {abstract} sauver_user(user : User) : None
+    + {abstract} trouver_user_par_email(email : str) : User | None
+    + {abstract} sauver_compte(compte : CompteBancaire) : None
+    + {abstract} trouver_compte_par_iban(iban : str) : CompteBancaire | None
+    + {abstract} lister_transactions_de(compte_id : int) : list[Transaction]
+    + {abstract} enregistrer_operation(comptes, transactions) : None
+    .. (18 méthodes au total) ..
+  }
+  class DepotJson {
+    - _fichier : Path
+  }
+  class DepotMemoire {
+    - _users : dict[int, User]
+    - _comptes : dict[int, CompteBancaire]
+    - _transactions : list[Transaction]
+  }
+  class DepotMySQL <<optionnel>>
+}
+Depot <|-- DepotJson
+Depot <|-- DepotMemoire
+Depot <|.. DepotMySQL
+
+' ======================================================================
+package "kampusbank.service" as service #FFFBF0 {
+  class Session {
+    - _utilisateur : User | None
+    + ouvrir(user : User) : None
+    + fermer() : None
+    + exiger_connexion() : User
+    + exiger_admin() : User
+  }
+  class AuthService {
+    + inscrire(...) : User
+    + connecter(email, mot_de_passe) : User
+    + deconnecter() : None
+    + modifier_profil(...) : User
+    + creer_admin_initial() : None
+  }
+  class CompteService {
+    + types_disponibles() : dict[str, str]
+    + lister_mes_comptes() : list[CompteBancaire]
+    + ouvrir_compte(type_code : str) : CompteBancaire
+    + supprimer_compte(compte_id : int) : None
+  }
+  class OperationService {
+    + deposer(compte_id, montant, libelle) : Transaction
+    + retirer(compte_id, montant, libelle) : Transaction
+    + virer(source_id, destination_id, montant, libelle) : tuple
+    + virer_par_iban(source_id, iban, montant, libelle) : tuple
+    + historique(compte_id, type, debut, fin) : list[Transaction]
+  }
+  class AdminService {
+    + lister_clients() : list[User]
+    + rechercher_clients(nom, email, numero_compte) : list[User]
+    + bloquer_compte(compte_id) : None
+    + annuler_derniere_operation(compte_id) : Transaction
+    + statistiques() : Statistiques
+  }
+  class Statistiques <<dataclass(frozen=True)>> {
+    + nb_clients : int
+    + nb_comptes : int
+    + total_depots : Decimal
+  }
+  class "validation" as Validation <<module>> {
+    + valider_email(email) : str
+    + valider_telephone(telephone) : str
+    + valider_mot_de_passe(mdp) : str
+    + valider_montant(montant) : Decimal
+  }
+  class "securite" as Securite <<module>> {
+    + hacher_mot_de_passe(mdp) : str
+    + verifier_mot_de_passe(mdp, hash) : bool
+  }
+}
+
+AuthService o--> Depot
+CompteService o--> Depot
+OperationService o--> Depot
+AdminService o--> Depot
+AuthService o--> Session
+CompteService o--> Session
+OperationService o--> Session
+AdminService o--> Session
+AuthService ..> Validation
+AuthService ..> Securite
+OperationService ..> Validation
+AdminService ..> Statistiques : <<create>>
+
+' ======================================================================
+package "kampusbank.config" as config #F5F5F5 {
+  class Config <<dataclass(frozen=True)>> {
+    + type_persistance : str
+    + fichier_donnees : Path
+    + max_echecs_connexion : int
+    + duree_blocage_minutes : int
+    + admin_initial : AdminInitial
+  }
+  class AdminInitial <<dataclass(frozen=True)>>
+}
+Config *-- AdminInitial
+AuthService o--> Config
+
+' ======================================================================
+package "kampusbank.ihm (MVC)" as ihm #F3F0FA {
+  class "Vues Tkinter" as Vues
+  class "Contrôleurs" as Controleurs
+}
+Vues ..> Controleurs : transmet les saisies
+Controleurs ..> AuthService
+Controleurs ..> CompteService
+Controleurs ..> OperationService
+Controleurs ..> AdminService
+
+class "assemblage" as Assemblage <<module>> {
+  + construire_depot(config) : Depot
+  + construire_services(config, depot) : Services
+  + main() : None
+}
+Assemblage ..> Config : lit
+Assemblage ..> Depot : choisit l'implémentation
+Assemblage ..> AuthService : injecte
+
+' --- Mise en page : couches empilées de haut en bas ---------------------
+Assemblage -[hidden]down- Vues
+Controleurs -[hidden]down- OperationService
+Session -[hidden]down- Depot
+Validation -[hidden]down- Config
+DepotJson -[hidden]down- User
+DepotMemoire -[hidden]down- Fabrique
+KampusBankError -[hidden]left- User
+Config -[hidden]right- KampusBankError
+
+note bottom of Depot
+  EC6 : les services ne connaissent que Depot.
+  JSON, mémoire ou MySQL sont interchangeables
+  sans modifier les services.
+end note
+
+@enduml
