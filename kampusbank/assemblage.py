@@ -1,0 +1,55 @@
+"""Module d'assemblage : injection des dépendances par constructeur (sans bibliothèque).
+
+C'est le SEUL endroit qui choisit l'implémentation du dépôt selon la config.
+À compléter ensemble à la fin (intégration).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from kampusbank.config import Config, charger_config
+from kampusbank.persistance import Depot, DepotJson
+from kampusbank.service import AdminService, AuthService, CompteService, OperationService, Session
+
+
+@dataclass
+class Services:
+    """Tous les services, prêts à être donnés aux contrôleurs."""
+
+    auth: AuthService
+    comptes: CompteService
+    operations: OperationService
+    admin: AdminService
+
+
+def construire_depot(config: Config) -> Depot:
+    """Choisit le dépôt d'après config.type_persistance (EC6, EC7)."""
+    if config.type_persistance == "json":
+        return DepotJson(config.fichier_donnees)
+    # Bloc C (optionnel) : ajouter "mysql" ici, sans toucher aux services.
+    raise NotImplementedError(f"Persistance non gérée : {config.type_persistance}")
+
+
+def construire_services(config: Config, depot: Depot) -> Services:
+    """Crée les services en leur injectant le dépôt, la session et la config."""
+    session = Session()
+    return Services(
+        auth=AuthService(depot, session, config),
+        comptes=CompteService(depot, session),
+        operations=OperationService(depot, session),
+        admin=AdminService(depot, session),
+    )
+
+
+def main() -> None:
+    """Point d'entrée : lit la config, assemble et lance l'IHM."""
+    config = charger_config(Path("kampusbank.toml"))
+    services = construire_services(config, construire_depot(config))
+    services.auth.creer_admin_initial()
+    raise NotImplementedError("Intégration : lancer la fenêtre principale du bloc E")
+
+
+if __name__ == "__main__":
+    main()

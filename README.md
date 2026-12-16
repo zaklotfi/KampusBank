@@ -1,0 +1,54 @@
+# KampusBank
+
+Application de gestion bancaire en Python (Tkinter, JSON, MySQL en option).
+
+## Installation
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## Tests et vérifications
+
+```bash
+pytest
+mypy
+ruff check .
+```
+
+## Lancement
+
+```bash
+python -m kampusbank.assemblage
+```
+
+(Ne marche qu'une fois l'intégration faite.)
+
+## Organisation du code
+
+| Dossier | Rôle | Bloc |
+|---|---|---|
+| `kampusbank/domaine/` | `User`, comptes, `Transaction`, enums, exceptions | A |
+| `kampusbank/config/` | lecture de `kampusbank.toml` | B |
+| `kampusbank/service/validation.py`, `securite.py` | RG14 à RG17, bcrypt | B |
+| `kampusbank/persistance/` | `Depot` (abstrait), `DepotJson`, `DepotMemoire` | C |
+| `kampusbank/service/auth_service.py`, `admin_service.py`, `session.py` | connexion, admin | D1 |
+| `kampusbank/service/compte_service.py`, `operation_service.py` | comptes, opérations | D2 |
+| `kampusbank/ihm/` | vues et contrôleurs Tkinter | E |
+| `docs/` | UML, dossier de conception | F |
+| `kampusbank/assemblage.py` | branchement de tout (à faire ensemble) | tous |
+
+## Règles du groupe
+
+1. **Les contrats sont gelés.** Les signatures des fichiers déjà écrits (exceptions,
+   constructeurs, `Depot`, méthodes des services) ne changent pas sans prévenir
+   tout le groupe. On peut **ajouter** des choses librement.
+2. **Chacun teste son bloc tout seul** : les services se testent avec `DepotMemoire`,
+   pas avec le JSON ; l'IHM peut utiliser des services bidon.
+3. Chaque `raise NotImplementedError("Bloc X : ...")` indique qui doit le remplir.
+4. Une branche par bloc (`bloc-a-domaine`, `bloc-c-persistance`...), fusionnée quand
+   `pytest` et `mypy` passent.
+5. Un fichier de test par bloc : `tests/test_domaine.py`, `tests/test_validation.py`,
+   `tests/test_depot_json.py`, `tests/test_auth.py`, `tests/test_operations.py`...

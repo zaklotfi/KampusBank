@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kampusbank"
+version = "0.1.0"
+description = "Application de gestion bancaire KampusBank (projet Python)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "bcrypt>=4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "mypy>=1.10",
+    "ruff>=0.5",
+]
+mysql = [
+    "PyMySQL>=1.1",
+]
+
+[project.scripts]
+kampusbank = "kampusbank.assemblage:main"
+
+[tool.setuptools.packages.find]
+include = ["kampusbank*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["kampusbank"]
+
+[[tool.mypy.overrides]]
+module = ["pymysql.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

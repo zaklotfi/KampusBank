@@ -1,0 +1,25 @@
+# Configuration de KampusBank (EC7) : aucune de ces valeurs ne doit être écrite en dur dans le code.
+
+[persistance]
+type = "json"                      # "json" ou "mysql"
+fichier_donnees = "data/kampusbank.json"
+
+[securite]
+max_echecs_connexion = 5           # RG3
+duree_blocage_minutes = 15         # RG3
+
+[admin_initial]
+nom = "Admin"
+prenom = "KampusBank"
+email = "admin@kampusbank.fr"
+telephone = "0100000000"
+adresse = "1 rue de la Banque, 75000 Paris"
+date_naissance = 1990-01-01
+mot_de_passe = "Admin1234"         # haché au premier lancement, jamais stocké en clair
+
+[mysql]                            # utilisé seulement si persistance.type = "mysql"
+hote = "localhost"
+port = 3306
+utilisateur = "kampusbank"
+mot_de_passe = ""
+base = "kampusbank"
