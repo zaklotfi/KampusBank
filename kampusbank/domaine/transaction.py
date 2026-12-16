@@ -26,3 +26,20 @@ class Transaction:
     montant: Decimal
     date: datetime
     libelle: str = ""
+
+    @property
+    def comptes_concernes_ids(self) -> frozenset[int]:
+        """Comptes dont l'historique affiche cette transaction.
+
+        L'argent sort (RETRAIT, VIREMENT_EMIS) : le compte source.
+        L'argent entre (DEPOT, VIREMENT_RECU) : le compte destinataire.
+        ANNULATION : les deux comptes renseignés, car l'annulation d'un
+        virement (RG13) rembourse l'un et débite l'autre en une seule transaction.
+        """
+        if self.type in (TypeTransaction.RETRAIT, TypeTransaction.VIREMENT_EMIS):
+            ids = {self.compte_source_id}
+        elif self.type in (TypeTransaction.DEPOT, TypeTransaction.VIREMENT_RECU):
+            ids = {self.compte_destinataire_id}
+        else:
+            ids = {self.compte_source_id, self.compte_destinataire_id}
+        return frozenset(i for i in ids if i is not None)
