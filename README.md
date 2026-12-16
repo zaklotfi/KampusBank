@@ -1,5 +1,7 @@
 # KampusBank
 
+[![CI](https://github.com/zaklotfi/KampusBank/actions/workflows/ci.yml/badge.svg)](https://github.com/zaklotfi/KampusBank/actions/workflows/ci.yml)
+
 Application de gestion bancaire en Python (Tkinter, JSON, MySQL en option).
 
 ## Installation
@@ -13,10 +15,12 @@ pip install -e ".[dev]"
 ## Tests et vérifications
 
 ```bash
-pytest
+pytest --cov=kampusbank
 mypy
 ruff check .
 ```
+
+Ces trois vérifications tournent aussi automatiquement sur GitHub à chaque push (onglet *Actions*).
 
 ## Lancement
 
@@ -41,6 +45,8 @@ python -m kampusbank.assemblage
 | `kampusbank/assemblage.py` | branchement de tout (à faire ensemble) | tous |
 
 ## Répartition
+
+Le détail des tâches de chacun, les bonus et la matrice RG → test sont dans [docs/TACHES.md](docs/TACHES.md).
 
 | Membre | Blocs | Contenu |
 |---|---|---|

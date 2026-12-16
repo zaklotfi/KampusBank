@@ -1,0 +1,67 @@
+@startuml cas_utilisation_client
+title KampusBank – Cas d'utilisation : espace client
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #0B3D6E
+  ArrowColor #0B3D6E
+}
+skinparam rectangle {
+  BorderColor #0B3D6E
+  FontColor #0B3D6E
+}
+skinparam ArrowColor #0B3D6E
+
+actor "Visiteur" as Visiteur
+actor "Client" as Client
+
+rectangle "KampusBank – espace client" {
+  usecase "S'inscrire" as Inscrire
+  usecase "Se connecter" as Connecter
+  usecase "Bloquer l'utilisateur 15 min\n(5 échecs – RG3)" as Bloquer3
+
+  usecase "Consulter son\ntableau de bord" as Dashboard
+  usecase "Modifier son profil" as Profil
+  usecase "Consulter ses comptes" as MesComptes
+  usecase "Voir le détail\nd'un compte" as Detail
+  usecase "Ouvrir un compte\n(courant, livret A, PEL)" as Ouvrir
+  usecase "Supprimer un compte\n(solde = 0 € – RG6)" as Supprimer
+  usecase "Faire un dépôt\n(≥ 1 € – RG8)" as Depot
+  usecase "Faire un retrait\n(1 € à 1 000 € – RG9)" as Retrait
+  usecase "Faire un virement\n(atomique – RG10, RG11)" as Virement
+  usecase "Virement entre\nses comptes" as VirInterne
+  usecase "Virement vers un autre\nclient par IBAN" as VirIban
+  usecase "Consulter l'historique" as Historique
+  usecase "Filtrer par compte,\ntype et période" as Filtrer
+  usecase "Se déconnecter" as Deconnecter
+}
+
+Visiteur --> Inscrire
+Visiteur --> Connecter
+Connecter <.. Bloquer3 : <<extend>>
+
+Client --> Dashboard
+Client --> Profil
+Client --> MesComptes
+Client --> Ouvrir
+Client --> Supprimer
+Client --> Depot
+Client --> Retrait
+Client --> Virement
+Client --> Historique
+Client --> Deconnecter
+
+MesComptes <.. Detail : <<extend>>
+Virement <|-- VirInterne
+Virement <|-- VirIban
+Historique <.. Filtrer : <<extend>>
+
+note bottom of Client
+  RG2 : tous les cas du client exigent
+  d'être connecté (Session.exiger_connexion).
+  Un visiteur devient client en se connectant.
+end note
+@enduml
