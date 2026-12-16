@@ -90,11 +90,21 @@ class EcranClient(Ecran):
         )
 
         self._virement, self._source_interne = self._bloc_operation(
-            cadre, (1, 0), "Virement entre mes comptes", "Depuis", "Virer", self._virer, self._ajouter_vers
+            cadre,
+            (1, 0),
+            "Virement entre mes comptes",
+            "Depuis",
+            "Virer",
+            self._virer,
+            self._ajouter_vers,
         )
-
         self._virement_iban, self._source_externe = self._bloc_operation(
-            cadre, (1, 1), "Virement vers un autre client", "Depuis", "Virer", self._virer_par_iban,
+            cadre,
+            (1, 1),
+            "Virement vers un autre client",
+            "Depuis",
+            "Virer",
+            self._virer_par_iban,
             lambda formulaire: formulaire.ajouter("iban", "IBAN du destinataire"),
         )
         return cadre
