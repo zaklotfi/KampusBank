@@ -1,5 +1,5 @@
-@startuml diagramme_classes
-title KampusBank – Diagramme de classes
+@startuml diagramme_classes_complet
+title KampusBank – Diagramme de classes complet (annexe)
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false

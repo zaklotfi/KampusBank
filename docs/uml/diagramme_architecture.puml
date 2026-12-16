@@ -1,0 +1,93 @@
+@startuml diagramme_architecture
+title KampusBank – Architecture en couches
+
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0B3D6E
+  ArrowColor #0B3D6E
+  HeaderBackgroundColor #E3ECF7
+}
+skinparam package {
+  BorderColor #0B3D6E
+  FontColor #0B3D6E
+}
+hide members
+hide circle
+
+package "ihm  (MVC – EC8)" as ihm #F3F0FA {
+  class "Vues Tkinter" as Vues
+  class "Contrôleurs" as Controleurs
+}
+
+package "service  (règles de gestion)" as service #FFFBF0 {
+  class AuthService
+  class CompteService
+  class OperationService
+  class AdminService
+  class Session
+  class "validation (EC5)" as Validation <<module>>
+}
+
+package "persistance  (EC6)" as persistance #F7FDF8 {
+  abstract class Depot <<abstract>>
+  class DepotJson
+  class DepotMemoire <<tests>>
+  class DepotMySQL <<optionnel>>
+  note "Les services ne connaissent que Depot :\nJSON, mémoire ou MySQL sans les modifier." as NoteEC6
+}
+NoteEC6 .. Depot
+
+package "domaine  (modèle métier)" as domaine #F7FAFD {
+  class User
+  abstract class CompteBancaire <<abstract>>
+  class Transaction
+  class KampusBankError <<exception>>
+}
+
+package "config  (EC7)" as config #F5F5F5 {
+  class Config
+}
+
+class "assemblage\n(injection des dépendances)" as Assemblage <<module>>
+
+Vues ..> Controleurs : saisies
+Controleurs ..> AuthService
+Controleurs ..> CompteService
+Controleurs ..> OperationService
+Controleurs ..> AdminService
+
+AuthService --> Depot
+CompteService --> Depot
+OperationService --> Depot
+AdminService --> Depot
+AuthService --> Session
+OperationService ..> Validation
+AuthService ..> Validation
+
+Depot <|-- DepotJson
+Depot <|-- DepotMemoire
+Depot <|.. DepotMySQL
+
+Depot ..> CompteBancaire : enregistre
+DepotJson -[hidden]down- User
+DepotMemoire -[hidden]down- CompteBancaire
+
+Assemblage ..> Config : lit
+Assemblage ..> DepotJson : crée
+Assemblage ..> AuthService : injecte
+
+note right of Controleurs
+  <b>EC1</b> : l'IHM n'appelle que les services.
+  Les erreurs (KampusBankError) sont
+  affichées à l'utilisateur (EC4).
+end note
+
+
+note bottom of domaine
+  Le domaine n'importe ni tkinter ni json (EC1).
+end note
+@enduml

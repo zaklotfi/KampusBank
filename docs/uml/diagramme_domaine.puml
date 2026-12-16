@@ -1,0 +1,106 @@
+@startuml diagramme_domaine
+title KampusBank – Diagramme de classes du domaine
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #0B3D6E
+  ArrowColor #0B3D6E
+  HeaderBackgroundColor #E3ECF7
+}
+hide empty members
+
+class User {
+  - _id : int
+  + nom : str
+  + prenom : str
+  + email : str
+  + telephone : str
+  + adresse : str
+  + date_naissance : date
+  - _mot_de_passe_hash : str
+  - _admin : bool
+  + echecs_connexion : int
+  + bloque_jusqu_a : datetime | None
+  --
+  + id : int {readOnly}
+  + admin : bool {readOnly}
+  + changer_mot_de_passe_hash(h : str) : None
+}
+
+abstract class CompteBancaire <<abstract>> {
+  + {static} TYPE_CODE : str
+  - _id : int
+  - _proprietaire_id : int
+  - _iban : str
+  - _solde : Decimal
+  - _statut : StatutCompte
+  - _date_creation : datetime
+  --
+  + solde : Decimal {readOnly}
+  + iban : str {readOnly}
+  + statut : StatutCompte {readOnly}
+  + {abstract} libelle_type : str
+  + crediter(montant : Decimal) : None
+  + debiter(montant : Decimal) : None
+  + bloquer() : None
+  + debloquer() : None
+}
+
+class CompteCourant {
+  + {static} TYPE_CODE = "COURANT"
+}
+class LivretA {
+  + {static} TYPE_CODE = "LIVRET_A"
+}
+class PEL {
+  + {static} TYPE_CODE = "PEL"
+}
+
+class Transaction <<dataclass(frozen=True)>> {
+  + id : int
+  + compte_source_id : int | None
+  + compte_destinataire_id : int | None
+  + type : TypeTransaction
+  + montant : Decimal
+  + date : datetime
+  + libelle : str = ""
+}
+
+enum StatutCompte <<enumeration>> {
+  ACTIF
+  BLOQUE
+}
+
+enum TypeTransaction <<enumeration>> {
+  DEPOT
+  RETRAIT
+  VIREMENT_EMIS
+  VIREMENT_RECU
+  ANNULATION
+}
+
+User "1" -right- "0..*" CompteBancaire : possède >
+CompteBancaire <|-- CompteCourant
+CompteBancaire <|-- LivretA
+CompteBancaire <|-- PEL
+CompteBancaire "0..1" -- "0..*" Transaction : source <
+CompteBancaire "0..1" -- "0..*" Transaction : destinataire <
+CompteBancaire -right-> StatutCompte
+Transaction -right-> TypeTransaction
+
+note bottom of PEL
+  <b>EC2</b> : ajouter un type de compte,
+  c'est écrire une sous-classe.
+  Elle s'enregistre seule dans TYPES_COMPTE.
+end note
+
+note top of CompteBancaire
+  <b>EC3</b> : le solde ne change que par
+  crediter / debiter, qui lèvent
+  CompteBloqueError ou SoldeInsuffisantError.
+end note
+@enduml
