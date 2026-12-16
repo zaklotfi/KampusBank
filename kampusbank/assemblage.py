@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kampusbank.config import Config, charger_config
+from kampusbank.ihm.application import Application
 from kampusbank.persistance import Depot, DepotJson
 from kampusbank.service import AdminService, AuthService, CompteService, OperationService, Session
 
@@ -48,7 +49,7 @@ def main() -> None:
     config = charger_config(Path("kampusbank.toml"))
     services = construire_services(config, construire_depot(config))
     services.auth.creer_admin_initial()
-    raise NotImplementedError("Intégration : lancer la fenêtre principale du bloc E")
+    Application(services.auth, services.comptes, services.operations, services.admin).lancer()
 
 
 if __name__ == "__main__":
