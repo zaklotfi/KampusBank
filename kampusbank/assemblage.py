@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kampusbank.config import Config, charger_config
+from kampusbank.domaine.exceptions import ConfigurationError
 from kampusbank.ihm.application import Application
 from kampusbank.persistance import Depot, DepotJson
 from kampusbank.service import AdminService, AuthService, CompteService, OperationService, Session
@@ -34,7 +35,7 @@ def construire_depot(config: Config) -> Depot:
         from kampusbank.persistance.depot_mysql import DepotMySQL
 
         return DepotMySQL(config.mysql)
-    raise NotImplementedError(f"Persistance non gérée : {config.type_persistance}")
+    raise ConfigurationError(f"Persistance non gérée : {config.type_persistance}")
 
 
 def construire_services(config: Config, depot: Depot) -> Services:

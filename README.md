@@ -24,13 +24,25 @@ Ces trois vérifications tournent aussi automatiquement sur GitHub à chaque pus
 
 ## Lancement
 
+Pour partir avec les données de démo (1 admin, 5 clients, 10 comptes, 30 opérations) :
+
 ```bash
+cp data/demo.json data/kampusbank.json
 python -m kampusbank.assemblage
 ```
 
-(Ne marche qu'une fois l'intégration faite.)
+Sans cette copie, l'application démarre vide avec seulement l'administrateur de `kampusbank.toml`.
 
-Pour essayer l'interface tout de suite, avec des données fictives (rien n'est enregistré) :
+Comptes de démo :
+
+| Rôle | Mail | Mot de passe |
+|---|---|---|
+| Admin | `admin@kampusbank.fr` | `Admin1234` |
+| Client | `yasmine.benali@exemple.fr` (ou `lucas.martin`, `linh.nguyen`, `moussa.diallo`, `camille.lefebvre` @exemple.fr) | `Demo1234` |
+
+Sur Mac avec Python de Homebrew, Tkinter s'installe à part : `brew install python-tk@3.12`.
+
+Pour essayer seulement l'interface, avec des données fictives (rien n'est enregistré) :
 
 ```bash
 python -m outils.demo_ihm
@@ -50,7 +62,7 @@ Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1
 | `kampusbank/service/compte_service.py`, `operation_service.py` | comptes, opérations | D2 |
 | `kampusbank/ihm/` | vues et contrôleurs Tkinter | E |
 | `docs/` | UML, dossier de conception | F |
-| `kampusbank/assemblage.py` | branchement de tout (à faire ensemble) | tous |
+| `kampusbank/assemblage.py` | branchement de tout | tous |
 
 ## Répartition
 
