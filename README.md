@@ -50,6 +50,12 @@ python -m outils.demo_ihm
 
 Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1234`.
 
+## Présentation
+
+Les diapos de l'oral : [docs/presentation/Presentation_KampusBank.html](docs/presentation/Presentation_KampusBank.html).
+
+Sur GitHub, le lien affiche le code du fichier : cliquer sur *Download raw file*, puis ouvrir le fichier téléchargé dans un navigateur (il marche sans internet). Touches : → et ← pour avancer, F plein écran, P notes de l'orateur.
+
 ## Aperçu
 
 | Connexion | Tableau de bord client |
