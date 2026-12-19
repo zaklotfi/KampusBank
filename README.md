@@ -52,9 +52,9 @@ Comptes : `alice@test.fr`, `bob@test.fr` ou `admin@test.fr`, mot de passe `Demo1
 
 ## Présentation
 
-Les diapos de l'oral : [docs/presentation/Presentation_KampusBank.html](docs/presentation/Presentation_KampusBank.html).
+Les diapos de l'oral, à ouvrir directement dans le navigateur : **https://zaklotfi.github.io/KampusBank/presentation/Presentation_KampusBank.html**
 
-Sur GitHub, le lien affiche le code du fichier : cliquer sur *Download raw file*, puis ouvrir le fichier téléchargé dans un navigateur (il marche sans internet). Touches : → et ← pour avancer, F plein écran, P notes de l'orateur.
+Touches : → et ← pour avancer, F plein écran, P notes de l'orateur. Le fichier est aussi dans [docs/presentation](docs/presentation/Presentation_KampusBank.html) (il marche sans internet une fois téléchargé).
 
 ## Aperçu
 
